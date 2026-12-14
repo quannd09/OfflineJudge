@@ -1,5 +1,197 @@
 [
   {
+    "submission_id": "SUB-010",
+    "user_id": "hs004",
+    "full_name": "Pham Thu Ha",
+    "group": "11A2",
+    "problem_id": "FLOAT_AVG",
+    "language": "cpp",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 4,
+    "total_tests": 4,
+    "max_time_ms": 2.49,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 20:18:00",
+    "graded_at": "2026-12-14T13:20:37Z",
+    "batch_name": "20261214_132008_dot_nop_01.xlsx",
+    "compile_output": "",
+    "content_hash": "8a810919fdbc55d3",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 2.49,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 2.14,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 2.05,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 1.98,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-009",
+    "user_id": "hs004",
+    "full_name": "Pham Thu Ha",
+    "group": "11A2",
+    "problem_id": "APLUSB",
+    "language": "py",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 5,
+    "total_tests": 5,
+    "max_time_ms": 9.02,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 20:16:00",
+    "graded_at": "2026-12-14T13:20:37Z",
+    "batch_name": "20261214_132008_dot_nop_01.xlsx",
+    "compile_output": "",
+    "content_hash": "3c9f8c5468d6b75c",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 8.96,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 8.69,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 9.02,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 8.82,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "05",
+        "verdict": "AC",
+        "time_ms": 8.62,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-008",
+    "user_id": "hs002",
+    "full_name": "Tran Gia Bao",
+    "group": "11A1",
+    "problem_id": "APLUSB",
+    "language": "cpp",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 5,
+    "total_tests": 5,
+    "max_time_ms": 2.58,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 20:15:00",
+    "graded_at": "2026-12-14T13:20:34Z",
+    "batch_name": "20261214_132008_dot_nop_01.xlsx",
+    "compile_output": "",
+    "content_hash": "cf4857fda02cba39",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 2.58,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 2.25,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 2.06,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 1.97,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "05",
+        "verdict": "AC",
+        "time_ms": 1.94,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
     "submission_id": "SUB-007",
     "user_id": "hs003",
     "full_name": "Le Hoang Nam",

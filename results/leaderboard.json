@@ -1,12 +1,12 @@
 {
   "overview": {
-    "total_users": 3,
-    "total_submissions": 7,
-    "ac_submissions": 5,
-    "overall_ac_rate": 71.4,
+    "total_users": 4,
+    "total_submissions": 10,
+    "ac_submissions": 8,
+    "overall_ac_rate": 80.0,
     "total_problems": 3,
     "max_possible_score": 300.0,
-    "generated_at": "2026-12-14T13:03:26Z"
+    "generated_at": "2026-12-14T13:20:37Z"
   },
   "problems": [
     {
@@ -17,11 +17,11 @@
       "checker": "token",
       "time_limit_ms": 1000,
       "memory_limit_mb": 256,
-      "total_submissions": 3,
-      "unique_users": 3,
-      "solved_users": 2,
-      "user_ac_rate": 66.7,
-      "avg_best_score": 86.67
+      "total_submissions": 5,
+      "unique_users": 4,
+      "solved_users": 4,
+      "user_ac_rate": 100.0,
+      "avg_best_score": 100.0
     },
     {
       "problem_id": "ARRAY_SUM",
@@ -45,11 +45,11 @@
       "checker": "float",
       "time_limit_ms": 1000,
       "memory_limit_mb": 256,
-      "total_submissions": 2,
-      "unique_users": 2,
-      "solved_users": 1,
-      "user_ac_rate": 50.0,
-      "avg_best_score": 50.0
+      "total_submissions": 3,
+      "unique_users": 3,
+      "solved_users": 2,
+      "user_ac_rate": 66.7,
+      "avg_best_score": 66.67
     }
   ],
   "users": [
@@ -68,14 +68,14 @@
       "total_best_time_ms": 262.53,
       "last_submitted_at": "2026-12-14 08:20:00",
       "problems": {
-        "APLUSB": {
-          "problem_id": "APLUSB",
+        "FLOAT_AVG": {
+          "problem_id": "FLOAT_AVG",
           "attempts": 1,
           "best_score": 100.0,
           "max_score": 100.0,
           "best_verdict": "AC",
-          "best_time_ms": 174.65,
-          "best_submission_id": "SUB-001",
+          "best_time_ms": 34.43,
+          "best_submission_id": "SUB-003",
           "solved": true
         },
         "ARRAY_SUM": {
@@ -88,43 +88,70 @@
           "best_submission_id": "SUB-002",
           "solved": true
         },
-        "FLOAT_AVG": {
-          "problem_id": "FLOAT_AVG",
+        "APLUSB": {
+          "problem_id": "APLUSB",
           "attempts": 1,
           "best_score": 100.0,
           "max_score": 100.0,
           "best_verdict": "AC",
-          "best_time_ms": 34.43,
-          "best_submission_id": "SUB-003",
+          "best_time_ms": 174.65,
+          "best_submission_id": "SUB-001",
           "solved": true
         }
       }
     },
     {
       "rank": 2,
-      "user_id": "hs002",
-      "full_name": "Tran Gia Bao",
-      "group": "11A1",
-      "total_score": 160.0,
+      "user_id": "hs004",
+      "full_name": "Pham Thu Ha",
+      "group": "11A2",
+      "total_score": 200.0,
       "max_possible_score": 300.0,
-      "solved_count": 1,
+      "solved_count": 2,
       "attempted_count": 2,
       "total_submissions": 2,
-      "ac_submissions": 1,
-      "ac_rate": 50.0,
-      "total_best_time_ms": 271.14,
-      "last_submitted_at": "2026-12-14 08:25:00",
+      "ac_submissions": 2,
+      "ac_rate": 100.0,
+      "total_best_time_ms": 11.51,
+      "last_submitted_at": "2026-12-14 20:18:00",
       "problems": {
         "APLUSB": {
           "problem_id": "APLUSB",
           "attempts": 1,
-          "best_score": 60.0,
+          "best_score": 100.0,
           "max_score": 100.0,
-          "best_verdict": "WA",
-          "best_time_ms": 158.66,
-          "best_submission_id": "SUB-004",
-          "solved": false
+          "best_verdict": "AC",
+          "best_time_ms": 9.02,
+          "best_submission_id": "SUB-009",
+          "solved": true
         },
+        "FLOAT_AVG": {
+          "problem_id": "FLOAT_AVG",
+          "attempts": 1,
+          "best_score": 100.0,
+          "max_score": 100.0,
+          "best_verdict": "AC",
+          "best_time_ms": 2.49,
+          "best_submission_id": "SUB-010",
+          "solved": true
+        }
+      }
+    },
+    {
+      "rank": 3,
+      "user_id": "hs002",
+      "full_name": "Tran Gia Bao",
+      "group": "11A1",
+      "total_score": 200.0,
+      "max_possible_score": 300.0,
+      "solved_count": 2,
+      "attempted_count": 2,
+      "total_submissions": 3,
+      "ac_submissions": 2,
+      "ac_rate": 66.7,
+      "total_best_time_ms": 115.06,
+      "last_submitted_at": "2026-12-14 20:15:00",
+      "problems": {
         "ARRAY_SUM": {
           "problem_id": "ARRAY_SUM",
           "attempts": 1,
@@ -134,11 +161,21 @@
           "best_time_ms": 112.48,
           "best_submission_id": "SUB-005",
           "solved": true
+        },
+        "APLUSB": {
+          "problem_id": "APLUSB",
+          "attempts": 2,
+          "best_score": 100.0,
+          "max_score": 100.0,
+          "best_verdict": "AC",
+          "best_time_ms": 2.58,
+          "best_submission_id": "SUB-008",
+          "solved": true
         }
       }
     },
     {
-      "rank": 3,
+      "rank": 4,
       "user_id": "hs003",
       "full_name": "Le Hoang Nam",
       "group": "11A2",
@@ -152,16 +189,6 @@
       "total_best_time_ms": 41.62,
       "last_submitted_at": "2026-12-14 08:30:00",
       "problems": {
-        "APLUSB": {
-          "problem_id": "APLUSB",
-          "attempts": 1,
-          "best_score": 100.0,
-          "max_score": 100.0,
-          "best_verdict": "AC",
-          "best_time_ms": 41.62,
-          "best_submission_id": "SUB-006",
-          "solved": true
-        },
         "FLOAT_AVG": {
           "problem_id": "FLOAT_AVG",
           "attempts": 1,
@@ -171,6 +198,16 @@
           "best_time_ms": 0.0,
           "best_submission_id": "SUB-007",
           "solved": false
+        },
+        "APLUSB": {
+          "problem_id": "APLUSB",
+          "attempts": 1,
+          "best_score": 100.0,
+          "max_score": 100.0,
+          "best_verdict": "AC",
+          "best_time_ms": 41.62,
+          "best_submission_id": "SUB-006",
+          "solved": true
         }
       }
     }
