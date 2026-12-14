@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 import urllib.request
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -27,6 +28,7 @@ from judge.excel_io import (
 )
 from judge.github_client import upload_excel_to_github
 from judge.models import SubmissionInput
+from judge.problems_io import create_or_update_problem, extract_test_pairs_from_zip
 from judge.security import safe_resolve_under, sanitize_excel_cell, sanitize_identifier
 from judge.server import create_http_server
 from judge.storage import collect_inbox_batches, grade_sources
@@ -465,6 +467,102 @@ class TestExcelPackagingAggregationAndServer(unittest.TestCase):
             self.assertEqual(summary["leaderboard"]["overview"]["total_users"], 3)
             for u in summary["leaderboard"]["users"]:
                 self.assertEqual(u["total_score"], 100.0)
+
+    def test_problem_creation_zip_themis_and_http_api(self) -> None:
+        # Build a Themis-style zip with Test2 before Test10 natural order
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("Test10/BAI.INP", "10 20\n")
+            zf.writestr("Test10/BAI.OUT", "30\n")
+            zf.writestr("Test2/BAI.INP", "2 3\n")
+            zf.writestr("Test2/BAI.OUT", "5\n")
+        pairs = extract_test_pairs_from_zip(buf.getvalue())
+        self.assertEqual(len(pairs), 2)
+        self.assertEqual(pairs[0][0], "01")
+        self.assertEqual(pairs[0][1], b"2 3\n")
+        self.assertEqual(pairs[1][0], "02")
+        self.assertEqual(pairs[1][1], b"10 20\n")
+
+        # Reject zip traversal
+        bad_buf = io.BytesIO()
+        with zipfile.ZipFile(bad_buf, "w") as zf:
+            zf.writestr("../evil.in", "1")
+            zf.writestr("../evil.out", "1")
+        with self.assertRaises(ValueError):
+            extract_test_pairs_from_zip(bad_buf.getvalue())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            pdir = base / "problems"
+            inbox_dir = base / "inbox"
+            results_dir = base / "results"
+            docs_dir = base / "docs"
+            docs_dir.mkdir()
+            (docs_dir / "index.html").write_text("<h1>OK</h1>", encoding="utf-8")
+
+            info = create_or_update_problem(
+                problems_dir=pdir,
+                problem_id="TWO_MUL",
+                title="Tích hai số",
+                zip_bytes=buf.getvalue(),
+            )
+            self.assertEqual(info["test_count"], 2)
+
+            probs = load_problems(pdir)
+            res = grade_submission(
+                SubmissionInput(
+                    submission_id="S-MUL",
+                    user_id="hs99",
+                    full_name="HS 99",
+                    group="12A",
+                    problem_id="TWO_MUL",
+                    language="py",
+                    source_code="a,b=map(int,input().split())\nprint(a+b)\n",
+                ),
+                probs,
+                pdir,
+            )
+            self.assertEqual(res.verdict, "AC")
+
+            server = create_http_server("127.0.0.1", 0, pdir, inbox_dir, results_dir, docs_dir)
+            port = server.server_address[1]
+            t = threading.Thread(target=server.serve_forever, daemon=True)
+            t.start()
+            try:
+                post_body = json.dumps(
+                    {
+                        "problem_id": "INLINE_SUB",
+                        "title": "Hiệu hai số",
+                        "time_limit_ms": 1000,
+                        "memory_limit_mb": 256,
+                        "max_score": 100,
+                        "scoring_mode": "ioi",
+                        "checker": "token",
+                        "inline_tests": [
+                            {"input": "10 3\n", "output": "7\n"},
+                            {"input": "5 8\n", "output": "-3\n"},
+                        ],
+                    }
+                ).encode("utf-8")
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/problems",
+                    data=post_body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    resp = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(resp["status"], "ok")
+                    self.assertEqual(resp["problem"]["test_count"], 2)
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/problems", timeout=10) as r:
+                    cat = json.loads(r.read().decode("utf-8"))
+                    ids = [p["problem_id"] for p in cat]
+                    self.assertIn("TWO_MUL", ids)
+                    self.assertIn("INLINE_SUB", ids)
+            finally:
+                server.shutdown()
+                server.server_close()
 
 
 if __name__ == "__main__":

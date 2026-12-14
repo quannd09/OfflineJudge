@@ -32,3 +32,5 @@ Quy trình cho phép gửi 1 đường link Google Form để học sinh/thí si
 3. Sau khoảng 20-40 giây:
    - Xem bảng xếp hạng web: `https://quannd09.github.io/OfflineJudge/`
    - Hoặc trong Google Sheet chọn **OfflineJudge -> Cập nhật bảng điểm từ GitHub** để kéo toàn bộ điểm tổng hợp theo từng người dùng về tab `Bảng điểm` ngay trong Sheet.
+4. Khi bạn thêm bài tập mới vào GitHub (`problems/<MA_BAI>`):
+   - Vào menu **OfflineJudge -> Đồng bộ danh sách bài tập vào Form** để danh sách lựa chọn `Mã bài tập (problem_id)` trên Google Form tự động cập nhật bài mới.

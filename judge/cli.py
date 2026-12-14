@@ -18,6 +18,7 @@ from .github_client import (
     upload_excel_to_http_server,
     wait_for_workflow_run,
 )
+from .problems_io import create_or_update_problem, push_problem_to_git
 from .security import sanitize_identifier
 from .server import run_server
 from .storage import collect_inbox_batches, collect_inbox_excels, grade_sources
@@ -202,6 +203,35 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_add_problem(args: argparse.Namespace) -> int:
+    problems_dir = Path(args.problems)
+    zip_bytes = Path(args.tests_zip).read_bytes() if args.tests_zip else None
+    source_dir = Path(args.tests_dir) if args.tests_dir else None
+
+    info = create_or_update_problem(
+        problems_dir=problems_dir,
+        problem_id=args.id,
+        title=args.title,
+        time_limit_ms=args.time_limit,
+        memory_limit_mb=args.memory_limit,
+        max_score=args.max_score,
+        scoring_mode=args.scoring,
+        checker=args.checker,
+        float_epsilon=args.epsilon,
+        zip_bytes=zip_bytes,
+        source_dir=source_dir,
+    )
+    print(
+        f"Created/updated problem {info['problem_id']} ({info['title']}): "
+        f"{info['test_count']} test(s), {info['time_limit_ms']}ms, {info['memory_limit_mb']}MB, "
+        f"mode={info['scoring_mode']}, checker={info['checker']}."
+    )
+    if args.push:
+        sha = push_problem_to_git(problems_dir.resolve().parent, info["problem_id"], branch=args.branch)
+        print(f"Pushed problems/{info['problem_id']} to origin/{args.branch} (commit {sha}).")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="judge",
@@ -263,6 +293,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--results", default="results", help="Results directory")
     p_serve.add_argument("--docs", default="docs", help="Dashboard directory")
     p_serve.set_defaults(func=_cmd_serve)
+
+    p_add_prob = subparsers.add_parser(
+        "add-problem",
+        help="Create or update a problem and import testcases from a .zip or folder",
+    )
+    p_add_prob.add_argument("--id", required=True, help="Problem ID (e.g. TWO_SUM)")
+    p_add_prob.add_argument("--title", required=True, help="Problem title")
+    src_group = p_add_prob.add_mutually_exclusive_group(required=True)
+    src_group.add_argument("--tests-zip", help="Path to .zip file containing testcases")
+    src_group.add_argument("--tests-dir", help="Path to directory containing testcases")
+    p_add_prob.add_argument("--time-limit", type=int, default=1000, help="Time limit in ms (default: 1000)")
+    p_add_prob.add_argument("--memory-limit", type=int, default=256, help="Memory limit in MB (default: 256)")
+    p_add_prob.add_argument("--max-score", type=float, default=100.0, help="Max score (default: 100)")
+    p_add_prob.add_argument("--scoring", choices=["ioi", "icpc"], default="ioi", help="Scoring mode")
+    p_add_prob.add_argument("--checker", choices=["token", "exact", "float"], default="token", help="Output checker")
+    p_add_prob.add_argument("--epsilon", type=float, default=1e-6, help="Tolerance for float checker")
+    p_add_prob.add_argument("--problems", default="problems", help="Problems directory")
+    p_add_prob.add_argument("--push", action="store_true", help="Commit and push problem to GitHub origin")
+    p_add_prob.add_argument("--branch", default="main", help="Git branch for --push (default: main)")
+    p_add_prob.set_defaults(func=_cmd_add_problem)
 
     return parser
 

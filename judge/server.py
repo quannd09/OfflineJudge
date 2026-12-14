@@ -14,8 +14,21 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from .aggregator import aggregate_results
+from .engine import load_problems
+from .problems_io import (
+    MAX_PROBLEM_UPLOAD_BYTES,
+    create_or_update_problem,
+    list_problems_detailed,
+    push_problem_to_git,
+)
 from .security import MAX_UPLOAD_BYTES, sanitize_identifier
-from .storage import collect_inbox_excels, grade_sources
+from .storage import (
+    collect_inbox_batches,
+    grade_sources,
+    load_existing_submissions,
+    save_all_outputs,
+)
 
 _ZIP_MAGIC = b"PK\x03\x04"
 
@@ -111,6 +124,10 @@ class JudgeHTTPHandler(SimpleHTTPRequestHandler):
             self._send_file_bytes(sub_path, "application/json; charset=utf-8")
             return
 
+        if path == "/api/problems":
+            self._send_json(HTTPStatus.OK, list_problems_detailed(self.ctx.problems_dir))
+            return
+
         if path == "/api/download/summary.xlsx":
             xlsx_path = self.ctx.results_dir / "summary_by_user.xlsx"
             self._send_file_bytes(
@@ -131,6 +148,9 @@ class JudgeHTTPHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
+        if parsed.path == "/api/problems":
+            self._handle_post_problem()
+            return
         if parsed.path != "/api/submit-excel":
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Unknown API endpoint"})
             return
@@ -194,7 +214,7 @@ class JudgeHTTPHandler(SimpleHTTPRequestHandler):
         with self.ctx.lock:
             saved_path.write_bytes(excel_bytes)
             try:
-                excel_files = collect_inbox_excels(self.ctx.inbox_dir)
+                excel_files = collect_inbox_batches(self.ctx.inbox_dir)
                 summary = grade_sources(
                     excel_files=excel_files,
                     problems_dir=self.ctx.problems_dir,
@@ -218,6 +238,87 @@ class JudgeHTTPHandler(SimpleHTTPRequestHandler):
                 "skipped_cached": summary["skipped_cached"],
                 "total_submissions": summary["total_submissions"],
                 "overview": summary["leaderboard"]["overview"],
+            },
+        )
+
+    def _handle_post_problem(self) -> None:
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length"})
+            return
+
+        if content_length <= 0 or content_length > MAX_PROBLEM_UPLOAD_BYTES * 2:
+            self._send_json(
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                {"error": f"Payload size must be between 1 and {MAX_PROBLEM_UPLOAD_BYTES * 2} bytes"},
+            )
+            return
+
+        raw_body = self.rfile.read(content_length)
+        try:
+            payload = json.loads(raw_body.decode("utf-8"))
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"JSON không hợp lệ: {exc}"})
+            return
+
+        zip_b64 = str(payload.get("tests_zip_base64") or "").strip()
+        zip_bytes: bytes | None = None
+        if zip_b64:
+            try:
+                zip_bytes = base64.b64decode(zip_b64, validate=True)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"File zip base64 không hợp lệ: {exc}"})
+                return
+            if len(zip_bytes) > MAX_PROBLEM_UPLOAD_BYTES:
+                self._send_json(
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    {"error": f"File zip vượt quá {MAX_PROBLEM_UPLOAD_BYTES} bytes"},
+                )
+                return
+
+        inline_tests = payload.get("inline_tests")
+        push_flag = bool(payload.get("push_to_github", False))
+        branch = str(payload.get("branch") or "main").strip() or "main"
+
+        with self.ctx.lock:
+            try:
+                info = create_or_update_problem(
+                    problems_dir=self.ctx.problems_dir,
+                    problem_id=str(payload.get("problem_id") or ""),
+                    title=str(payload.get("title") or ""),
+                    time_limit_ms=int(payload.get("time_limit_ms", 1000)),
+                    memory_limit_mb=int(payload.get("memory_limit_mb", 256)),
+                    max_score=float(payload.get("max_score", 100.0)),
+                    scoring_mode=str(payload.get("scoring_mode") or "ioi"),
+                    checker=str(payload.get("checker") or "token"),
+                    float_epsilon=float(payload.get("float_epsilon", 1e-6)),
+                    zip_bytes=zip_bytes,
+                    inline_tests=inline_tests if isinstance(inline_tests, list) else None,
+                )
+                problems = load_problems(self.ctx.problems_dir)
+                existing_subs = list(load_existing_submissions(self.ctx.results_dir).values())
+                leaderboard = aggregate_results(existing_subs, problems)
+                save_all_outputs(existing_subs, leaderboard, self.ctx.results_dir, self.ctx.docs_data_dir)
+
+                commit_sha = ""
+                if push_flag:
+                    commit_sha = push_problem_to_git(
+                        self.ctx.problems_dir.parent,
+                        info["problem_id"],
+                        branch=branch,
+                    )
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+        self._send_json(
+            HTTPStatus.OK,
+            {
+                "status": "ok",
+                "problem": info,
+                "pushed": push_flag,
+                "commit_sha": commit_sha,
             },
         )
 

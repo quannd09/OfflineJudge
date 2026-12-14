@@ -5,6 +5,7 @@
     isLocalServer: false,
     leaderboard: null,
     submissions: [],
+    problemsCatalog: [],
     activeTab: "leaderboard",
   };
 
@@ -26,8 +27,32 @@
     refreshBtn: document.getElementById("refreshBtn"),
     tabLeaderboard: document.getElementById("tabLeaderboard"),
     tabSubmissions: document.getElementById("tabSubmissions"),
+    tabProblems: document.getElementById("tabProblems"),
     viewLeaderboard: document.getElementById("viewLeaderboard"),
     viewSubmissions: document.getElementById("viewSubmissions"),
+    viewProblems: document.getElementById("viewProblems"),
+    createProblemCard: document.getElementById("createProblemCard"),
+    createProblemForm: document.getElementById("createProblemForm"),
+    probIdInput: document.getElementById("probIdInput"),
+    probTitleInput: document.getElementById("probTitleInput"),
+    probTimeInput: document.getElementById("probTimeInput"),
+    probMemInput: document.getElementById("probMemInput"),
+    probScoreInput: document.getElementById("probScoreInput"),
+    probScoringSelect: document.getElementById("probScoringSelect"),
+    probCheckerSelect: document.getElementById("probCheckerSelect"),
+    probEpsilonWrap: document.getElementById("probEpsilonWrap"),
+    probEpsilonInput: document.getElementById("probEpsilonInput"),
+    zipUploadPane: document.getElementById("zipUploadPane"),
+    probTestsZipInput: document.getElementById("probTestsZipInput"),
+    inlineTestsPane: document.getElementById("inlineTestsPane"),
+    inlineTestsList: document.getElementById("inlineTestsList"),
+    addInlineTestBtn: document.getElementById("addInlineTestBtn"),
+    probPushGithubCheck: document.getElementById("probPushGithubCheck"),
+    probSubmitBtn: document.getElementById("probSubmitBtn"),
+    probFormStatus: document.getElementById("probFormStatus"),
+    problemsEmpty: document.getElementById("problemsEmpty"),
+    problemsTableWrap: document.getElementById("problemsTableWrap"),
+    problemsBody: document.getElementById("problemsBody"),
     searchUserInput: document.getElementById("searchUserInput"),
     groupFilterSelect: document.getElementById("groupFilterSelect"),
     sortLeaderboardSelect: document.getElementById("sortLeaderboardSelect"),
@@ -83,6 +108,7 @@
           els.modeBadge.textContent = "Local Server";
           els.modeBadge.classList.add("live");
           els.uploadPanel.classList.remove("hidden");
+          els.createProblemCard.classList.remove("hidden");
           els.downloadExcelBtn.href = "/api/download/summary.xlsx";
           return;
         }
@@ -94,6 +120,7 @@
     els.modeBadge.textContent = "GitHub Pages";
     els.modeBadge.classList.remove("live");
     els.uploadPanel.classList.add("hidden");
+    els.createProblemCard.classList.add("hidden");
     els.downloadExcelBtn.href = "./data/summary_by_user.xlsx";
   }
 
@@ -103,15 +130,20 @@
     const subUrl = state.isLocalServer ? "/api/submissions" : "./data/submissions.json";
 
     try {
-      const [lbResp, subResp] = await Promise.all([
+      const requests = [
         fetch(lbUrl, { cache: "no-store" }),
         fetch(subUrl, { cache: "no-store" }),
-      ]);
+      ];
+      if (state.isLocalServer) {
+        requests.push(fetch("/api/problems", { cache: "no-store" }));
+      }
+      const [lbResp, subResp, probResp] = await Promise.all(requests);
       if (!lbResp.ok) {
         throw new Error(`HTTP ${lbResp.status} khi tải ${lbUrl}`);
       }
       state.leaderboard = await lbResp.json();
       state.submissions = subResp.ok ? await subResp.json() : [];
+      state.problemsCatalog = probResp && probResp.ok ? await probResp.json() : [];
       populateFilterOptions();
       renderAll();
     } catch (err) {
@@ -404,18 +436,168 @@
   function switchTab(tabName) {
     state.activeTab = tabName;
     const isLb = tabName === "leaderboard";
+    const isSub = tabName === "submissions";
+    const isProb = tabName === "problems";
     els.tabLeaderboard.classList.toggle("active", isLb);
     els.tabLeaderboard.setAttribute("aria-selected", String(isLb));
-    els.tabSubmissions.classList.toggle("active", !isLb);
-    els.tabSubmissions.setAttribute("aria-selected", String(!isLb));
+    els.tabSubmissions.classList.toggle("active", isSub);
+    els.tabSubmissions.setAttribute("aria-selected", String(isSub));
+    els.tabProblems.classList.toggle("active", isProb);
+    els.tabProblems.setAttribute("aria-selected", String(isProb));
     els.viewLeaderboard.classList.toggle("hidden", !isLb);
-    els.viewSubmissions.classList.toggle("hidden", isLb);
+    els.viewSubmissions.classList.toggle("hidden", !isSub);
+    els.viewProblems.classList.toggle("hidden", !isProb);
+  }
+
+  function renderProblems() {
+    const statsList = (state.leaderboard && state.leaderboard.problems) || [];
+    const statsById = {};
+    statsList.forEach((p) => {
+      statsById[p.problem_id] = p;
+    });
+    const catalogById = {};
+    (state.problemsCatalog || []).forEach((p) => {
+      catalogById[p.problem_id] = p;
+    });
+
+    const allIds = Array.from(new Set([...Object.keys(statsById), ...Object.keys(catalogById)])).sort();
+    if (allIds.length === 0) {
+      els.problemsTableWrap.classList.add("hidden");
+      els.problemsEmpty.classList.remove("hidden");
+      return;
+    }
+
+    els.problemsEmpty.classList.add("hidden");
+    els.problemsTableWrap.classList.remove("hidden");
+    clearNode(els.problemsBody);
+
+    allIds.forEach((pid) => {
+      const stat = statsById[pid] || {};
+      const cat = catalogById[pid] || {};
+      const title = cat.title || stat.title || pid;
+      const mode = String(cat.scoring_mode || stat.scoring_mode || "ioi").toUpperCase();
+      const checker = cat.checker || stat.checker || "token";
+      const tMs = cat.time_limit_ms || stat.time_limit_ms || 1000;
+      const mMb = cat.memory_limit_mb || stat.memory_limit_mb || 256;
+      const maxScore = cat.max_score !== undefined ? cat.max_score : (stat.max_score || 100);
+      const testCount = cat.test_count !== undefined ? cat.test_count : "-";
+      const totalSubs = stat.total_submissions !== undefined ? stat.total_submissions : 0;
+      const acRate = stat.user_ac_rate !== undefined ? `${stat.user_ac_rate}%` : "0%";
+
+      const tr = el("tr");
+      tr.appendChild(el("td", "user-id", pid));
+      tr.appendChild(el("td", "user-name", title));
+      tr.appendChild(el("td", "", mode));
+      tr.appendChild(el("td", "user-id", checker));
+      tr.appendChild(el("td", "num", `${tMs}ms / ${mMb}MB`));
+      tr.appendChild(el("td", "num", String(testCount)));
+      tr.appendChild(el("td", "num", String(maxScore)));
+      tr.appendChild(el("td", "num", String(totalSubs)));
+      tr.appendChild(el("td", "num", acRate));
+      els.problemsBody.appendChild(tr);
+    });
   }
 
   function renderAll() {
     renderOverview();
     renderLeaderboard();
     renderSubmissions();
+    renderProblems();
+  }
+
+  function addInlineTestRow(initialIn = "", initialOut = "") {
+    const row = el("div", "inline-test-row");
+    const inArea = el("textarea", "code-textarea");
+    inArea.placeholder = "Input test...";
+    inArea.value = initialIn;
+
+    const outArea = el("textarea", "code-textarea");
+    outArea.placeholder = "Output mong đợi...";
+    outArea.value = initialOut;
+
+    const delBtn = el("button", "btn btn-secondary", "Xóa");
+    delBtn.type = "button";
+    delBtn.addEventListener("click", () => {
+      if (els.inlineTestsList.children.length > 1) {
+        row.remove();
+      }
+    });
+
+    row.appendChild(inArea);
+    row.appendChild(outArea);
+    row.appendChild(delBtn);
+    els.inlineTestsList.appendChild(row);
+  }
+
+  function getSelectedTestSourceMode() {
+    const checked = document.querySelector('input[name="testSourceMode"]:checked');
+    return checked ? checked.value : "zip";
+  }
+
+  function updateTestSourceModeUI() {
+    const mode = getSelectedTestSourceMode();
+    els.zipUploadPane.classList.toggle("hidden", mode !== "zip");
+    els.inlineTestsPane.classList.toggle("hidden", mode !== "inline");
+  }
+
+  async function handleCreateProblemSubmit(event) {
+    event.preventDefault();
+    els.probFormStatus.classList.remove("hidden", "error");
+    els.probFormStatus.textContent = "Đang lưu bài tập và bộ test...";
+    els.probSubmitBtn.disabled = true;
+
+    try {
+      const payload = {
+        problem_id: els.probIdInput.value.trim(),
+        title: els.probTitleInput.value.trim(),
+        time_limit_ms: Number(els.probTimeInput.value || 1000),
+        memory_limit_mb: Number(els.probMemInput.value || 256),
+        max_score: Number(els.probScoreInput.value || 100),
+        scoring_mode: els.probScoringSelect.value,
+        checker: els.probCheckerSelect.value,
+        float_epsilon: Number(els.probEpsilonInput.value || 0.0001),
+        push_to_github: Boolean(els.probPushGithubCheck.checked),
+      };
+
+      const mode = getSelectedTestSourceMode();
+      if (mode === "zip") {
+        const zipFile = els.probTestsZipInput.files && els.probTestsZipInput.files[0];
+        if (!zipFile) {
+          throw new Error("Hãy chọn file .zip chứa bộ test.");
+        }
+        payload.tests_zip_base64 = await fileToBase64(zipFile);
+      } else {
+        const rows = Array.from(els.inlineTestsList.querySelectorAll(".inline-test-row"));
+        payload.inline_tests = rows.map((r) => {
+          const areas = r.querySelectorAll("textarea");
+          return {
+            input: areas[0] ? areas[0].value : "",
+            output: areas[1] ? areas[1].value : "",
+          };
+        });
+      }
+
+      const resp = await fetch("/api/problems", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await resp.json();
+      if (!resp.ok) {
+        throw new Error(result.error || `HTTP ${resp.status}`);
+      }
+
+      const prob = result.problem || {};
+      const pushMsg = result.pushed ? ` và đã push lên GitHub (${result.commit_sha}).` : ".";
+      els.probFormStatus.textContent = `Đã lưu bài ${prob.problem_id} (${prob.test_count} test)${pushMsg}`;
+      els.probTestsZipInput.value = "";
+      await fetchData();
+    } catch (err) {
+      els.probFormStatus.classList.add("error");
+      els.probFormStatus.textContent = `Lỗi tạo bài: ${err.message}`;
+    } finally {
+      els.probSubmitBtn.disabled = false;
+    }
   }
 
   function fileToBase64(file) {
@@ -473,6 +655,7 @@
   function bindEvents() {
     els.tabLeaderboard.addEventListener("click", () => switchTab("leaderboard"));
     els.tabSubmissions.addEventListener("click", () => switchTab("submissions"));
+    els.tabProblems.addEventListener("click", () => switchTab("problems"));
     els.refreshBtn.addEventListener("click", fetchData);
 
     els.searchUserInput.addEventListener("input", renderLeaderboard);
@@ -484,6 +667,15 @@
     els.problemFilterSelect.addEventListener("change", renderSubmissions);
 
     els.uploadForm.addEventListener("submit", handleUploadSubmit);
+    els.createProblemForm.addEventListener("submit", handleCreateProblemSubmit);
+    els.probCheckerSelect.addEventListener("change", () => {
+      els.probEpsilonWrap.classList.toggle("hidden", els.probCheckerSelect.value !== "float");
+    });
+    document.querySelectorAll('input[name="testSourceMode"]').forEach((radio) => {
+      radio.addEventListener("change", updateTestSourceModeUI);
+    });
+    els.addInlineTestBtn.addEventListener("click", () => addInlineTestRow("", ""));
+    addInlineTestRow("", "");
 
     els.modalCloseBtn.addEventListener("click", closeModal);
     els.detailModal.addEventListener("click", (e) => {

@@ -75,6 +75,9 @@
         <button id="tabSubmissions" class="tab-btn" type="button" role="tab" aria-selected="false">
           Lịch sử bài nộp
         </button>
+        <button id="tabProblems" class="tab-btn" type="button" role="tab" aria-selected="false">
+          Bài tập
+        </button>
       </div>
       <div class="meta-right">
         <span id="generatedAtText" class="muted-text tabular">Chưa có dữ liệu</span>
@@ -174,6 +177,125 @@
           <tbody id="submissionsBody"></tbody>
         </table>
       </div>
+    </section>
+
+    <section id="viewProblems" class="hidden view-stack">
+      <article id="createProblemCard" class="card problem-form-card hidden">
+        <div class="problem-form-head">
+          <div>
+            <h2 class="section-heading">Tạo bài tập &amp; Upload bộ test</h2>
+            <p class="muted-text">Tải lên file .zip bộ test (.in/.out, .inp/.ans, hoặc thư mục Test01) hoặc nhập nhanh test trực tiếp.</p>
+          </div>
+        </div>
+        <form id="createProblemForm" class="problem-form">
+          <div class="form-grid-3">
+            <div class="field-group">
+              <label for="probIdInput" class="field-label">Mã bài tập (problem_id)</label>
+              <input id="probIdInput" type="text" class="text-input" placeholder="Ví dụ: TWO_SUM" required />
+            </div>
+            <div class="field-group form-span-2">
+              <label for="probTitleInput" class="field-label">Tên bài tập</label>
+              <input id="probTitleInput" type="text" class="text-input" placeholder="Ví dụ: Tìm hai số có tổng bằng K" required />
+            </div>
+          </div>
+
+          <div class="form-grid-5">
+            <div class="field-group">
+              <label for="probTimeInput" class="field-label">Thời gian (ms)</label>
+              <input id="probTimeInput" type="number" class="text-input tabular" min="100" max="30000" value="1000" required />
+            </div>
+            <div class="field-group">
+              <label for="probMemInput" class="field-label">Bộ nhớ (MB)</label>
+              <input id="probMemInput" type="number" class="text-input tabular" min="16" max="2048" value="256" required />
+            </div>
+            <div class="field-group">
+              <label for="probScoreInput" class="field-label">Điểm tối đa</label>
+              <input id="probScoreInput" type="number" step="0.5" class="text-input tabular" min="1" value="100" required />
+            </div>
+            <div class="field-group">
+              <label for="probScoringSelect" class="field-label">Chế độ chấm</label>
+              <select id="probScoringSelect" class="select-input">
+                <option value="ioi">IOI (tính điểm từng test)</option>
+                <option value="icpc">ICPC (đúng hết mới có điểm)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="probCheckerSelect" class="field-label">Kiểu so khớp</label>
+              <select id="probCheckerSelect" class="select-input">
+                <option value="token">token (bỏ khoảng trắng thừa)</option>
+                <option value="exact">exact (khớp từng dòng)</option>
+                <option value="float">float (số thực có sai số)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="probEpsilonWrap" class="field-group hidden">
+            <label for="probEpsilonInput" class="field-label">Sai số cho phép (float_epsilon)</label>
+            <input id="probEpsilonInput" type="number" step="any" class="text-input tabular" value="0.0001" />
+          </div>
+
+          <div class="testcase-source-box">
+            <div class="source-mode-row">
+              <label class="radio-pill">
+                <input type="radio" name="testSourceMode" value="zip" checked />
+                <span>Upload file .zip bộ test</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="testSourceMode" value="inline" />
+                <span>Nhập test trực tiếp</span>
+              </label>
+            </div>
+
+            <div id="zipUploadPane" class="field-group">
+              <label for="probTestsZipInput" class="field-label">Chọn file .zip chứa các cặp test</label>
+              <input id="probTestsZipInput" type="file" accept=".zip" class="file-input" />
+              <span class="muted-text">Hỗ trợ cấu trúc 01.in / 01.out, test1.inp / test1.ans hoặc thư mục con kiểu Themis (Test01/BAI.INP + BAI.OUT).</span>
+            </div>
+
+            <div id="inlineTestsPane" class="inline-tests-pane hidden">
+              <div class="inline-tests-head">
+                <span class="field-label">Danh sách test (Input / Output)</span>
+                <button id="addInlineTestBtn" type="button" class="btn btn-secondary">+ Thêm test</button>
+              </div>
+              <div id="inlineTestsList" class="inline-tests-list"></div>
+            </div>
+          </div>
+
+          <div class="problem-form-footer">
+            <label class="checkbox-row">
+              <input id="probPushGithubCheck" type="checkbox" />
+              <span>Tự động commit và push bài tập lên GitHub sau khi lưu</span>
+            </label>
+            <button id="probSubmitBtn" type="submit" class="btn btn-primary">Lưu bài tập</button>
+          </div>
+          <p id="probFormStatus" class="status-line hidden" role="status"></p>
+        </form>
+      </article>
+
+      <article class="card table-section">
+        <div id="problemsEmpty" class="empty-state hidden">
+          <p class="empty-title">Chưa có bài tập nào</p>
+          <p class="muted-text">Hãy thêm bài tập vào thư mục problems/ hoặc dùng form tạo bài ở trên (khi chạy Local Server).</p>
+        </div>
+        <div id="problemsTableWrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã bài</th>
+                <th>Tên bài tập</th>
+                <th>Chế độ</th>
+                <th>So khớp</th>
+                <th class="num">Giới hạn</th>
+                <th class="num">Số test</th>
+                <th class="num">Điểm tối đa</th>
+                <th class="num">Bài nộp</th>
+                <th class="num">Tỉ lệ AC</th>
+              </tr>
+            </thead>
+            <tbody id="problemsBody"></tbody>
+          </table>
+        </div>
+      </article>
     </section>
   </main>
 

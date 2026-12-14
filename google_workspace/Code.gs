@@ -19,6 +19,7 @@ function onOpen() {
       .createMenu("OfflineJudge")
       .addItem("Tạo Google Form nộp bài (lần đầu)", "createSubmissionFormAndSheet")
       .addItem("Cập nhật tiếng Việt có dấu cho Form cũ", "updateExistingFormToVietnamese")
+      .addItem("Đồng bộ danh sách bài tập vào Form", "syncProblemsFromGitHub")
       .addSeparator()
       .addItem("Cài đặt GitHub Token", "configureGitHubToken")
       .addItem("Kiểm tra kết nối GitHub", "checkGitHubConnection")
@@ -168,6 +169,89 @@ function updateExistingFormToVietnamese() {
     "Đã cập nhật toàn bộ tiêu đề và hướng dẫn trên Google Form cũ sang tiếng Việt có dấu!\n\n" +
     "Link Form giữ nguyên:\n" + formUrl
   );
+}
+
+function syncProblemsFromGitHub() {
+  var props = PropertiesService.getScriptProperties();
+  var repo = getValidRepo_(props);
+  var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
+  var token = getGitHubToken_(props);
+
+  var headers = {
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "OfflineJudge-AppsScript/1.0"
+  };
+  if (token) {
+    headers["Authorization"] = "Bearer " + token;
+  }
+
+  var apiUrl = "https://api.github.com/repos/" + repo + "/contents/problems?ref=" + encodeURIComponent(branch);
+  var resp = UrlFetchApp.fetch(apiUrl, {
+    method: "get",
+    headers: headers,
+    muteHttpExceptions: true
+  });
+  var code = resp.getResponseCode();
+  if (code !== 200) {
+    notify_("Không lấy được danh sách thư mục problems/ từ GitHub (" + code + "): " + resp.getContentText());
+    return;
+  }
+
+  var entries = JSON.parse(resp.getContentText());
+  var problemIds = [];
+  for (var i = 0; i < entries.length; i++) {
+    if (entries[i] && entries[i].type === "dir" && entries[i].name) {
+      problemIds.push(entries[i].name);
+    }
+  }
+  problemIds.sort();
+  if (problemIds.length === 0) {
+    notify_("Thư mục problems/ trên GitHub hiện chưa có bài tập nào.");
+    return;
+  }
+
+  var ss = getTargetSpreadsheet_(props);
+  var editUrl = props.getProperty("FORM_EDIT_URL") || "";
+  var form = null;
+  if (editUrl) {
+    form = FormApp.openByUrl(editUrl);
+  } else {
+    var linkedUrl = ss.getFormUrl();
+    if (linkedUrl) {
+      form = FormApp.openByUrl(linkedUrl);
+    }
+  }
+  if (!form) {
+    notify_("Không tìm thấy Google Form đã liên kết để cập nhật danh sách bài tập.");
+    return;
+  }
+
+  var updated = false;
+  var items = form.getItems();
+  for (var j = 0; j < items.length; j++) {
+    var item = items[j];
+    var title = (item.getTitle() || "").toLowerCase();
+    if (title.indexOf("problem_id") >= 0 || title.indexOf("mã bài") >= 0 || title.indexOf("ma bai") >= 0) {
+      if (item.getType() === FormApp.ItemType.LIST) {
+        item.asListItem().setChoiceValues(problemIds);
+        updated = true;
+        break;
+      }
+      if (item.getType() === FormApp.ItemType.MULTIPLE_CHOICE) {
+        item.asMultipleChoiceItem().setChoiceValues(problemIds);
+        updated = true;
+        break;
+      }
+    }
+  }
+
+  if (!updated) {
+    notify_("Không tìm thấy câu hỏi danh sách Mã bài tập (problem_id) trong Form.");
+    return;
+  }
+
+  notify_("Đã đồng bộ " + problemIds.length + " bài tập từ GitHub vào Google Form:\n" + problemIds.join(", "));
 }
 
 function configureGitHubToken() {

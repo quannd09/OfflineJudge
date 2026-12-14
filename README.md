@@ -107,10 +107,28 @@ Sheet tên `Submissions` (hoặc sheet đầu tiên):
 
 Các tên cột tiếng Việt tương đương (`Mã học sinh`, `Họ và tên`, `Lớp`, `Mã bài tập`, `Ngôn ngữ`, `Mã nguồn`, `Đường dẫn`, `Dấu thời gian`) cũng được hỗ trợ tự động.
 
-## Thêm bài tập mới
+## Thêm bài tập và upload bộ test
 
-Tạo thư mục `problems/<PROBLEM_ID>/`:
-- `problem.json`:
+Có 3 cách tạo bài tập mới (`problems/<PROBLEM_ID>/problem.json` + `tests/*.in`, `*.out`):
+
+1. **Qua giao diện Web (khuyến nghị khi tạo trên máy)**:
+   - Chạy `python -m judge serve --host 127.0.0.1 --port 8000`
+   - Mở `http://127.0.0.1:8000`, chuyển sang tab **Bài tập**, điền thông tin bài (`problem_id`, thời gian, bộ nhớ, chế độ chấm `IOI`/`ICPC`, kiểu so khớp `token`/`exact`/`float`).
+   - Chọn **Upload file .zip bộ test** (hỗ trợ cả `01.in/01.out`, `test1.inp/test1.ans` lẫn thư mục kiểu Themis `Test01/BAI.INP + BAI.OUT`) hoặc nhập nhanh Input/Output trực tiếp.
+   - Tích **Tự động commit và push bài tập lên GitHub sau khi lưu** để đẩy thẳng lên GitHub.
+
+2. **Qua dòng lệnh CLI**:
+
+```bash
+python -m judge add-problem --id TWO_SUM --title "Tìm hai số có tổng bằng K" --tests-zip bo_test.zip --time-limit 1000 --memory-limit 256 --scoring ioi --checker token --push
+```
+
+*(Hoặc dùng `--tests-dir duong/dan/thu_muc_test` thay cho `--tests-zip`.)*
+
+3. **Tự động cập nhật vào Google Form**:
+   - Sau khi bài mới đã lên GitHub, vào Google Sheet -> menu **OfflineJudge -> Đồng bộ danh sách bài tập vào Form** để thêm ngay mã bài mới vào dropdown của Google Form.
+
+Cấu trúc file `problem.json`:
 
 ```json
 {
@@ -125,7 +143,6 @@ Tạo thư mục `problems/<PROBLEM_ID>/`:
 }
 ```
 
-- `tests/`: đặt các cặp file `01.in` / `01.out`, `02.in` / `02.out`, ...
 - `scoring_mode`: `ioi` (tính điểm từng test) hoặc `icpc` (chỉ có điểm khi AC toàn bộ test).
 - `checker`: `token` (bỏ qua khoảng trắng thừa), `exact` (so khớp từng dòng), `float` (so khớp số thực với sai số `float_epsilon`).
 
