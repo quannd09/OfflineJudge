@@ -5,7 +5,7 @@
  * 1. Tạo một Google Sheet mới trên Google Drive.
  * 2. Vào Tiện ích mở rộng -> Apps Script, dán toàn bộ file này vào Code.gs và bấm Lưu.
  * 3. Chọn hàm createSubmissionFormAndSheet -> bấm Chạy -> cấp quyền.
- * 4. Quay lại Google Sheet (bấm F5 nếu cần), chọn menu OfflineJudge -> Cài đặt GitHub Token & Repo.
+ * 4. Quay lại Google Sheet (bấm F5 nếu cần), chọn menu OfflineJudge -> Cài đặt GitHub Token.
  */
 
 var DEFAULT_REPO = "quannd09/OfflineJudge";
@@ -20,7 +20,10 @@ function onOpen() {
       .addItem("Tạo Google Form nộp bài (lần đầu)", "createSubmissionFormAndSheet")
       .addItem("Cập nhật tiếng Việt có dấu cho Form cũ", "updateExistingFormToVietnamese")
       .addSeparator()
-      .addItem("Cài đặt GitHub Token & Repo", "configureGitHubSettings")
+      .addItem("Cài đặt GitHub Token", "configureGitHubToken")
+      .addItem("Kiểm tra kết nối GitHub", "checkGitHubConnection")
+      .addItem("Đổi GitHub Repo / Nhánh", "configureGitHubRepo")
+      .addSeparator()
       .addItem("Đẩy bài mới lên GitHub chấm ngay", "pushNewSubmissionsToGitHub")
       .addItem("Cập nhật bảng điểm từ GitHub", "pullLeaderboardToSheet")
       .addSeparator()
@@ -169,7 +172,48 @@ function updateExistingFormToVietnamese() {
   );
 }
 
+function configureGitHubToken() {
+  var ui = SpreadsheetApp.getUi();
+  var props = PropertiesService.getScriptProperties();
+  var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
+  var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
+
+  var tokenResp = ui.prompt(
+    "Cài đặt GitHub Token",
+    "Dán Fine-grained PAT (quyền Contents: Read and write cho repo " + repo + "):",
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (tokenResp.getSelectedButton() !== ui.Button.OK) return;
+
+  var token = tokenResp.getResponseText().trim();
+  if (!token) {
+    ui.alert("Bạn chưa dán Token vào ô nhập. Hãy copy token từ GitHub (bắt đầu bằng github_pat_ hoặc ghp_) và thử lại.");
+    return;
+  }
+
+  var verify = verifyGitHubRepoAccess_(repo, token);
+  if (!verify.ok) {
+    ui.alert("Token chưa hợp lệ hoặc chưa truy cập được repo " + repo + ":\n" + verify.message);
+    return;
+  }
+
+  props.setProperty("GITHUB_REPO", repo);
+  props.setProperty("GITHUB_BRANCH", branch);
+  props.setProperty("GITHUB_TOKEN", token);
+
+  var permText = verify.canPush
+    ? "Có quyền ghi (Push OK)."
+    : "Cảnh báo: Token chỉ đọc, chưa có quyền Contents: Read and write!";
+  ui.alert(
+    "Đã lưu GitHub Token (" + maskToken_(token) + ") cho " + repo + " (" + branch + ").\n" + permText
+  );
+}
+
 function configureGitHubSettings() {
+  configureGitHubToken();
+}
+
+function configureGitHubRepo() {
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
 
@@ -189,30 +233,55 @@ function configureGitHubSettings() {
   if (branchResp.getSelectedButton() !== ui.Button.OK) return;
   var branch = (branchResp.getResponseText() || props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH).trim();
 
-  var tokenResp = ui.prompt(
-    "Cấu hình GitHub Token",
-    "Dán Fine-grained PAT (quyền Contents: Read and write cho repo " + repo + "). Để trống nếu muốn giữ token cũ:",
-    ui.ButtonSet.OK_CANCEL
-  );
-  if (tokenResp.getSelectedButton() !== ui.Button.OK) return;
-  var token = tokenResp.getResponseText().trim();
-
   props.setProperty("GITHUB_REPO", repo);
   props.setProperty("GITHUB_BRANCH", branch);
-  if (token) {
-    props.setProperty("GITHUB_TOKEN", token);
+  ui.alert("Đã lưu cấu hình repo: " + repo + " (" + branch + ").");
+}
+
+function checkGitHubConnection() {
+  var props = PropertiesService.getScriptProperties();
+  var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
+  var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
+  var token = getGitHubToken_(props);
+
+  if (!token) {
+    notify_(
+      "Trạng thái kết nối GitHub:\n" +
+      "- Repo: " + repo + " (" + branch + ")\n" +
+      "- Token trong Google Sheet: CHƯA CÓ.\n\n" +
+      "Lưu ý: Nếu bạn đã thêm Token vào GitHub Secrets thì Google Sheet không đọc được từ đó. " +
+      "Hãy vào menu OfflineJudge -> Cài đặt GitHub Token để dán trực tiếp vào Google Sheet."
+    );
+    return;
   }
-  ui.alert("Đã lưu cấu hình GitHub cho repo: " + repo + " (" + branch + ").");
+
+  var verify = verifyGitHubRepoAccess_(repo, token);
+  if (!verify.ok) {
+    notify_(
+      "Token trong Sheet (" + maskToken_(token) + ") kết nối thất bại tới " + repo + ":\n" + verify.message
+    );
+    return;
+  }
+
+  notify_(
+    "Kết nối GitHub OK!\n" +
+    "- Repo: " + repo + " (" + branch + ")\n" +
+    "- Token: " + maskToken_(token) + "\n" +
+    "- Quyền ghi (Contents Write): " + (verify.canPush ? "Đạt" : "THIẾU quyền ghi")
+  );
 }
 
 function pushNewSubmissionsToGitHub() {
   var props = PropertiesService.getScriptProperties();
   var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
   var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
-  var token = props.getProperty("GITHUB_TOKEN") || "";
+  var token = getGitHubToken_(props);
 
   if (!token) {
-    notify_("Chưa có GITHUB_TOKEN. Hãy vào menu OfflineJudge -> Cài đặt GitHub Token & Repo.");
+    notify_(
+      "Chưa có GITHUB_TOKEN trong Google Sheet.\n" +
+      "Hãy vào menu OfflineJudge -> Cài đặt GitHub Token để dán Token trực tiếp vào Sheet."
+    );
     return;
   }
 
@@ -338,7 +407,7 @@ function pullLeaderboardToSheet() {
   var props = PropertiesService.getScriptProperties();
   var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
   var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
-  var token = props.getProperty("GITHUB_TOKEN") || "";
+  var token = getGitHubToken_(props);
 
   var lb = null;
   if (token) {
@@ -432,6 +501,51 @@ function removeAutoSyncTrigger_(silent) {
   if (!silent) {
     notify_("Đã tắt tự động đồng bộ.");
   }
+}
+
+function getGitHubToken_(props) {
+  var all = props.getProperties();
+  var candidates = ["GITHUB_TOKEN", "github_token", "GH_TOKEN", "gh_token", "TOKEN", "token"];
+  for (var i = 0; i < candidates.length; i++) {
+    var val = all[candidates[i]];
+    if (val && String(val).trim()) {
+      return String(val).trim();
+    }
+  }
+  for (var k in all) {
+    if (Object.prototype.hasOwnProperty.call(all, k)) {
+      if (k.toUpperCase() === "GITHUB_TOKEN" && all[k] && String(all[k]).trim()) {
+        return String(all[k]).trim();
+      }
+    }
+  }
+  return "";
+}
+
+function maskToken_(token) {
+  if (!token) return "";
+  if (token.length <= 8) return "****";
+  return token.slice(0, 4) + "..." + token.slice(-4);
+}
+
+function verifyGitHubRepoAccess_(repo, token) {
+  var resp = UrlFetchApp.fetch("https://api.github.com/repos/" + repo, {
+    method: "get",
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "OfflineJudge-AppsScript/1.0"
+    },
+    muteHttpExceptions: true
+  });
+  var code = resp.getResponseCode();
+  if (code !== 200) {
+    return { ok: false, canPush: false, message: "HTTP " + code + ": " + resp.getContentText() };
+  }
+  var data = JSON.parse(resp.getContentText());
+  var perms = data.permissions || {};
+  return { ok: true, canPush: Boolean(perms.push), message: "OK" };
 }
 
 function writeGuideTab_(ss, formUrl, editUrl, sheetUrl, repo) {

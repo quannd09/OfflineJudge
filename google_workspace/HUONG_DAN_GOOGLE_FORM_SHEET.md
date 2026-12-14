@@ -20,10 +20,9 @@ Quy trình cho phép gửi 1 đường link Google Form để học sinh/thí si
    - **Repository access**: chọn **Only select repositories** -> chọn `OfflineJudge`.
    - **Permissions -> Repository permissions -> Contents**: chọn **Read and write**.
    - Bấm **Generate token** và copy chuỗi `github_pat_...`.
-2. Quay lại Google Sheet -> menu **OfflineJudge -> Cài đặt GitHub Token & Repo**:
-   - Repo mặc định: `quannd09/OfflineJudge`
-   - Nhánh mặc định: `main`
-   - Dán Token vừa tạo vào ô Token.
+2. Quay lại Google Sheet -> menu **OfflineJudge -> Cài đặt GitHub Token**:
+   - Dán Token vừa tạo vào ô nhập rồi bấm **OK**. Hệ thống sẽ tự kiểm tra quyền ghi tới `quannd09/OfflineJudge` và báo kết quả ngay.
+   - Có thể bấm **OfflineJudge -> Kiểm tra kết nối GitHub** bất cứ lúc nào để xác nhận Token đã được lưu trong Google Sheet.
 
 ## Bước 3: Gửi Form cho mọi người nhập và chấm bài
 1. Copy **Link Google Form** trong tab `Hướng dẫn` gửi cho thí sinh nộp bài.
