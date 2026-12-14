@@ -10,7 +10,7 @@
 
 var DEFAULT_REPO = "quannd09/OfflineJudge";
 var DEFAULT_BRANCH = "main";
-var DEFAULT_PROBLEMS = ["APLUSB", "ARRAY_SUM", "FLOAT_AVG"];
+var DEFAULT_PROBLEMS = ["USACO23JAN_G1", "USACO23JAN_G2", "USACO23JAN_G3", "APLUSB", "ARRAY_SUM", "FLOAT_AVG"];
 var DEFAULT_LANGUAGES = ["cpp", "c", "py"];
 
 function onOpen() {

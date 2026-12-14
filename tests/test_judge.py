@@ -17,7 +17,7 @@ import openpyxl
 
 from judge.aggregator import aggregate_results
 from judge.checker import check_output
-from judge.engine import grade_submission, load_problems
+from judge.engine import discover_testcase_specs, grade_submission, load_problems
 from judge.excel_io import (
     create_submission_template,
     export_summary_excel,
@@ -563,6 +563,75 @@ class TestExcelPackagingAggregationAndServer(unittest.TestCase):
             finally:
                 server.shutdown()
                 server.server_close()
+
+    def test_usaco_tests_zip_discovery_and_cpp_grade(self) -> None:
+        probs = load_problems(PROBLEMS_DIR)
+        self.assertEqual(len(discover_testcase_specs(PROBLEMS_DIR / "USACO23JAN_G1")), 15)
+        self.assertEqual(len(discover_testcase_specs(PROBLEMS_DIR / "USACO23JAN_G2")), 20)
+        self.assertEqual(len(discover_testcase_specs(PROBLEMS_DIR / "USACO23JAN_G3")), 21)
+
+        moo_route_cpp = r"""
+#include <iostream>
+#include <vector>
+using namespace std;
+static const long long MOD = 1000000007LL;
+long long modpow(long long a, long long e) {
+    long long r = 1;
+    while (e > 0) {
+        if (e & 1) r = (r * a) % MOD;
+        a = (a * a) % MOD;
+        e >>= 1;
+    }
+    return r;
+}
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<int> b(n);
+    int maxv = 1;
+    for (int i = 0; i < n; ++i) {
+        int a; cin >> a;
+        b[i] = a / 2;
+        if (b[i] > maxv) maxv = b[i];
+    }
+    vector<long long> fact(maxv + 1, 1), invf(maxv + 1, 1);
+    for (int i = 1; i <= maxv; ++i) fact[i] = (fact[i - 1] * i) % MOD;
+    invf[maxv] = modpow(fact[maxv], MOD - 2);
+    for (int i = maxv; i >= 1; --i) invf[i - 1] = (invf[i] * i) % MOD;
+    auto comb = [&](int nn, int kk) -> long long {
+        if (kk < 0 || kk > nn) return 0;
+        return fact[nn] * invf[kk] % MOD * invf[nn - kk] % MOD;
+    };
+    long long ans = 1;
+    for (int i = 0; i + 1 < n; ++i) {
+        if (b[i] <= b[i + 1]) {
+            ans = (ans * comb(b[i + 1] - 1, b[i] - 1)) % MOD;
+        } else {
+            ans = (ans * comb(b[i], b[i + 1])) % MOD;
+        }
+    }
+    cout << ans << '\n';
+    return 0;
+}
+"""
+        res = grade_submission(
+            SubmissionInput(
+                submission_id="S-USACO-G3",
+                user_id="verifier",
+                full_name="Verifier",
+                group="VOI",
+                problem_id="USACO23JAN_G3",
+                language="cpp",
+                source_code=moo_route_cpp,
+            ),
+            probs,
+            PROBLEMS_DIR,
+        )
+        self.assertEqual(res.verdict, "AC")
+        self.assertEqual(res.passed_tests, 21)
+        self.assertEqual(res.score, 1000.0)
 
 
 if __name__ == "__main__":

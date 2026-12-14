@@ -1,0 +1,9 @@
+{
+  "problem_id": "USACO23JAN_G3",
+  "title": "USACO 23 Jan Gold 3 - Lộ trình của bò (Moo Route)",
+  "time_limit_ms": 2000,
+  "memory_limit_mb": 256,
+  "max_score": 1000,
+  "scoring_mode": "ioi",
+  "checker": "token"
+}

@@ -60,6 +60,7 @@ jobs:
             docs/data/leaderboard.json
             docs/data/submissions.json
             docs/data/summary_by_user.xlsx
+            docs/data/statements/**
           retention-days: 14
 
   publish:
@@ -87,7 +88,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add results/leaderboard.json results/submissions.json results/summary_by_user.xlsx docs/data/leaderboard.json docs/data/submissions.json docs/data/summary_by_user.xlsx
+          git add results/leaderboard.json results/submissions.json results/summary_by_user.xlsx docs/data/
           if git diff --cached --quiet; then
             echo "No result changes to commit."
           else

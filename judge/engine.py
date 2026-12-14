@@ -5,13 +5,17 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import signal
 import subprocess
 import sys
 import tempfile
 import time
+import zipfile
+from contextlib import nullcontext
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .checker import check_output
 from .models import ProblemConfig, SubmissionInput, SubmissionResult, TestcaseResult
@@ -53,17 +57,110 @@ def load_problems(problems_dir: Path) -> dict[str, ProblemConfig]:
     return problems
 
 
+@dataclass
+class TestcaseSpec:
+    test_id: str
+    in_path: Path | None = None
+    out_path: Path | None = None
+    zip_path: Path | None = None
+    zip_in_member: str = ""
+    zip_out_member: str = ""
+
+
+def _natural_sort_key(text: str):
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", text)]
+
+
 def discover_testcases(problem_dir: Path) -> list[tuple[str, Path, Path]]:
-    """Return sorted list of (test_id, input_path, expected_output_path)."""
+    """Return sorted list of (test_id, input_path, expected_output_path) from tests/ directory."""
     tests_dir = problem_dir / "tests"
     if not tests_dir.exists():
         return []
     cases: list[tuple[str, Path, Path]] = []
-    for in_file in sorted(tests_dir.glob("*.in")):
+    for in_file in sorted(tests_dir.glob("*.in"), key=lambda p: _natural_sort_key(p.stem)):
         out_file = in_file.with_suffix(".out")
         if out_file.exists():
             cases.append((in_file.stem, in_file, out_file))
     return cases
+
+
+def discover_testcase_specs(problem_dir: Path) -> list[TestcaseSpec]:
+    """Discover testcases from tests/ folder first, falling back to tests.zip."""
+    disk_cases = discover_testcases(problem_dir)
+    if disk_cases:
+        return [
+            TestcaseSpec(test_id=tid, in_path=ip, out_path=op)
+            for tid, ip, op in disk_cases
+        ]
+
+    zip_path = problem_dir / "tests.zip"
+    if not zip_path.exists():
+        return []
+
+    in_exts = {".in", ".inp"}
+    out_exts = {".out", ".ans"}
+    by_dir: dict[str, dict[str, tuple[str, str]]] = {}
+
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            member = info.filename.replace("\\", "/")
+            posix = PurePosixPath(member)
+            parts = posix.parts
+            if not parts or any(p.startswith(".") or p == "__MACOSX" for p in parts):
+                continue
+            ext = posix.suffix.lower()
+            if ext not in in_exts and ext not in out_exts:
+                continue
+            parent = str(posix.parent)
+            by_dir.setdefault(parent, {})[posix.name] = (ext, info.filename)
+
+    raw_pairs: list[tuple[str, str, str, str]] = []
+    for parent, files in by_dir.items():
+        ins: dict[str, tuple[str, str]] = {}
+        outs: dict[str, tuple[str, str]] = {}
+        for fname, (ext, member_name) in files.items():
+            stem = PurePosixPath(fname).stem.lower()
+            if ext in in_exts:
+                ins[stem] = (fname, member_name)
+            elif ext in out_exts:
+                outs[stem] = (fname, member_name)
+
+        matched = sorted(set(ins) & set(outs), key=_natural_sort_key)
+        if matched:
+            for stem in matched:
+                label = f"{parent}/{stem}" if parent != "." else stem
+                raw_pairs.append((label, stem, ins[stem][1], outs[stem][1]))
+            continue
+
+        in_list = [(fn, m) for fn, (ext, m) in files.items() if ext in in_exts]
+        out_list = [(fn, m) for fn, (ext, m) in files.items() if ext in out_exts]
+        if len(in_list) == 1 and len(out_list) == 1:
+            label = parent if parent != "." else PurePosixPath(in_list[0][0]).stem
+            raw_pairs.append((label, PurePosixPath(label).name, in_list[0][1], out_list[0][1]))
+
+    raw_pairs.sort(key=lambda item: _natural_sort_key(item[0]))
+    width = 3 if len(raw_pairs) >= 100 else 2
+    specs: list[TestcaseSpec] = []
+    for idx, (_, stem, in_mem, out_mem) in enumerate(raw_pairs, start=1):
+        tid = stem if stem.isdigit() else f"{idx:0{width}d}"
+        if tid.isdigit():
+            tid = f"{int(tid):0{width}d}"
+        specs.append(
+            TestcaseSpec(
+                test_id=tid,
+                zip_path=zip_path,
+                zip_in_member=in_mem,
+                zip_out_member=out_mem,
+            )
+        )
+    return specs
+
+
+def count_testcases(problem_dir: Path) -> int:
+    """Count discovered testcases in tests/ or tests.zip."""
+    return len(discover_testcase_specs(problem_dir))
 
 
 def _terminate_process_tree(proc: subprocess.Popen[bytes]) -> None:
@@ -286,7 +383,7 @@ def grade_submission(
     if len(submission.source_code.encode("utf-8")) > MAX_SOURCE_BYTES:
         return _error_result("SE", f"Source exceeds {MAX_SOURCE_BYTES} bytes", problem.max_score)
 
-    testcases = discover_testcases(problems_dir / problem.problem_id)
+    testcases = discover_testcase_specs(problems_dir / problem.problem_id)
     if not testcases:
         return _error_result("SE", f"No testcases found for {problem.problem_id}", problem.max_score)
 
@@ -316,76 +413,85 @@ def grade_submission(
                 testcases=[],
             )
 
-        weights = _compute_test_weights(problem, [t[0] for t in testcases])
+        weights = _compute_test_weights(problem, [t.test_id for t in testcases])
         tc_results: list[TestcaseResult] = []
         passed = 0
         max_time = 0.0
         max_mem = 0
 
-        for (test_id, in_path, out_path), weight in zip(testcases, weights):
-            stdin_bytes = in_path.read_bytes()
-            expected_text = out_path.read_text(encoding="utf-8", errors="replace")
+        zip_source = testcases[0].zip_path if testcases and testcases[0].zip_path else None
+        zip_ctx = zipfile.ZipFile(zip_source, "r") if zip_source else nullcontext(None)
+        with zip_ctx as zf:
+            for spec, weight in zip(testcases, weights):
+                test_id = spec.test_id
+                if zf is not None:
+                    stdin_bytes = zf.read(spec.zip_in_member)
+                    expected_text = zf.read(spec.zip_out_member).decode("utf-8", errors="replace")
+                else:
+                    assert spec.in_path is not None and spec.out_path is not None
+                    stdin_bytes = spec.in_path.read_bytes()
+                    expected_text = spec.out_path.read_text(encoding="utf-8", errors="replace")
 
-            run_status, elapsed_ms, mem_kb, stdout_text, stderr_text = _run_process(
-                run_cmd,
-                stdin_bytes,
-                work_dir,
-                problem.time_limit_ms,
-                problem.memory_limit_mb,
-                is_python=(lang == "py"),
-            )
-            max_time = max(max_time, elapsed_ms)
-            max_mem = max(max_mem, mem_kb)
+                run_status, elapsed_ms, mem_kb, stdout_text, stderr_text = _run_process(
+                    run_cmd,
+                    stdin_bytes,
+                    work_dir,
+                    problem.time_limit_ms,
+                    problem.memory_limit_mb,
+                    is_python=(lang == "py"),
+                )
+                max_time = max(max_time, elapsed_ms)
+                max_mem = max(max_mem, mem_kb)
 
-            if run_status != "OK":
-                msg = run_status
-                if run_status == "RTE" and stderr_text.strip():
-                    first_err = stderr_text.strip().splitlines()[-1][:140]
-                    msg = f"RTE: {first_err}"
-                tc_results.append(
-                    TestcaseResult(
-                        test_id=test_id,
-                        verdict=run_status,
-                        time_ms=elapsed_ms,
-                        memory_kb=mem_kb,
-                        score=0.0,
-                        max_score=weight,
-                        message=msg,
+                if run_status != "OK":
+                    msg = run_status
+                    if run_status == "RTE" and stderr_text.strip():
+                        first_err = stderr_text.strip().splitlines()[-1][:140]
+                        msg = f"RTE: {first_err}"
+                    tc_results.append(
+                        TestcaseResult(
+                            test_id=test_id,
+                            verdict=run_status,
+                            time_ms=elapsed_ms,
+                            memory_kb=mem_kb,
+                            score=0.0,
+                            max_score=weight,
+                            message=msg,
+                        )
                     )
-                )
-                continue
+                    continue
 
-            is_ac, check_msg = check_output(
-                expected_text,
-                stdout_text,
-                checker_type=problem.checker,
-                epsilon=problem.float_epsilon,
-            )
-            if is_ac:
-                passed += 1
-                tc_results.append(
-                    TestcaseResult(
-                        test_id=test_id,
-                        verdict="AC",
-                        time_ms=elapsed_ms,
-                        memory_kb=mem_kb,
-                        score=weight,
-                        max_score=weight,
-                        message="OK",
-                    )
+                is_ac, check_msg = check_output(
+                    expected_text,
+                    stdout_text,
+                    checker_type=problem.checker,
+                    epsilon=problem.float_epsilon,
                 )
-            else:
-                tc_results.append(
-                    TestcaseResult(
-                        test_id=test_id,
-                        verdict="WA",
-                        time_ms=elapsed_ms,
-                        memory_kb=mem_kb,
-                        score=0.0,
-                        max_score=weight,
-                        message=check_msg,
+                if is_ac:
+                    passed += 1
+                    tc_results.append(
+                        TestcaseResult(
+                            test_id=test_id,
+                            verdict="AC",
+                            time_ms=elapsed_ms,
+                            memory_kb=mem_kb,
+                            score=weight,
+                            max_score=weight,
+                            message="OK",
+                        )
                     )
-                )
+                else:
+                    tc_results.append(
+                        TestcaseResult(
+                            test_id=test_id,
+                            verdict="WA",
+                            time_ms=elapsed_ms,
+                            memory_kb=mem_kb,
+                            score=0.0,
+                            max_score=weight,
+                            message=check_msg,
+                        )
+                    )
 
         total_tests = len(testcases)
         if passed == total_tests:

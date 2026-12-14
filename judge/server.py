@@ -298,8 +298,14 @@ class JudgeHTTPHandler(SimpleHTTPRequestHandler):
                 )
                 problems = load_problems(self.ctx.problems_dir)
                 existing_subs = list(load_existing_submissions(self.ctx.results_dir).values())
-                leaderboard = aggregate_results(existing_subs, problems)
-                save_all_outputs(existing_subs, leaderboard, self.ctx.results_dir, self.ctx.docs_data_dir)
+                leaderboard = aggregate_results(existing_subs, problems, problems_dir=self.ctx.problems_dir)
+                save_all_outputs(
+                    existing_subs,
+                    leaderboard,
+                    self.ctx.results_dir,
+                    self.ctx.docs_data_dir,
+                    problems_dir=self.ctx.problems_dir,
+                )
 
                 commit_sha = ""
                 if push_flag:

@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from pathlib import Path
+from typing import Any, Optional
 
+from .engine import count_testcases
 from .models import ProblemConfig
 
 
 def aggregate_results(
     submissions: list[dict[str, Any]],
     problems: dict[str, ProblemConfig],
+    problems_dir: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Build user-level leaderboard, per-problem stats, and contest overview."""
     ordered_problem_ids = sorted(problems.keys())
@@ -153,22 +156,25 @@ def aggregate_results(
             else 0.0
         )
         user_ac_rate = round((solved_users / unique_users) * 100.0, 1) if unique_users > 0 else 0.0
-        problem_stats.append(
-            {
-                "problem_id": pid,
-                "title": prob.title,
-                "max_score": prob.max_score,
-                "scoring_mode": prob.scoring_mode,
-                "checker": prob.checker,
-                "time_limit_ms": prob.time_limit_ms,
-                "memory_limit_mb": prob.memory_limit_mb,
-                "total_submissions": len(prob_subs),
-                "unique_users": unique_users,
-                "solved_users": solved_users,
-                "user_ac_rate": user_ac_rate,
-                "avg_best_score": avg_best,
-            }
-        )
+        pdir = (problems_dir / pid) if problems_dir is not None else None
+        prob_entry: dict[str, Any] = {
+            "problem_id": pid,
+            "title": prob.title,
+            "max_score": prob.max_score,
+            "scoring_mode": prob.scoring_mode,
+            "checker": prob.checker,
+            "time_limit_ms": prob.time_limit_ms,
+            "memory_limit_mb": prob.memory_limit_mb,
+            "total_submissions": len(prob_subs),
+            "unique_users": unique_users,
+            "solved_users": solved_users,
+            "user_ac_rate": user_ac_rate,
+            "avg_best_score": avg_best,
+        }
+        if pdir is not None:
+            prob_entry["test_count"] = count_testcases(pdir)
+            prob_entry["has_statement"] = (pdir / "statement.md").exists()
+        problem_stats.append(prob_entry)
 
     total_subs_all = len(submissions)
     ac_subs_all = sum(1 for s in submissions if s.get("verdict") == "AC")

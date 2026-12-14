@@ -693,6 +693,45 @@ body {
   cursor: pointer;
 }
 
+.statement-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.statement-view h1,
+.statement-view h2,
+.statement-view h3 {
+  margin: 8px 0 2px 0;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.statement-view h1 { font-size: 18px; }
+.statement-view h2 { font-size: 15.5px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.statement-view h3 { font-size: 14px; color: var(--accent-text); }
+
+.statement-view p {
+  margin: 0;
+}
+
+.statement-view ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.statement-view code.inline-code {
+  padding: 1px 5px;
+  border-radius: var(--radius-chip);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
 @media (max-width: 768px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,0 +1,9 @@
+{
+  "problem_id": "USACO23JAN_G2",
+  "title": "USACO 23 Jan Gold 2 - Tắt đèn (Lights Off)",
+  "time_limit_ms": 4000,
+  "memory_limit_mb": 256,
+  "max_score": 1000,
+  "scoring_mode": "ioi",
+  "checker": "token"
+}

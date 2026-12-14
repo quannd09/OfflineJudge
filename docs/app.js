@@ -483,8 +483,12 @@
       const testCount = cat.test_count !== undefined ? cat.test_count : "-";
       const totalSubs = stat.total_submissions !== undefined ? stat.total_submissions : 0;
       const acRate = stat.user_ac_rate !== undefined ? `${stat.user_ac_rate}%` : "0%";
+      const hasStmt = Boolean(cat.has_statement || stat.has_statement);
 
       const tr = el("tr");
+      const meta = { title, mode, checker, tMs, mMb, maxScore, testCount };
+      tr.addEventListener("click", () => openProblemStatementModal(pid, meta));
+
       tr.appendChild(el("td", "user-id", pid));
       tr.appendChild(el("td", "user-name", title));
       tr.appendChild(el("td", "", mode));
@@ -494,8 +498,127 @@
       tr.appendChild(el("td", "num", String(maxScore)));
       tr.appendChild(el("td", "num", String(totalSubs)));
       tr.appendChild(el("td", "num", acRate));
+
+      const tdStmt = el("td");
+      tdStmt.appendChild(
+        el("span", hasStmt ? "chip chip-ac" : "chip chip-empty", hasStmt ? "Xem đề" : "Chưa có đề")
+      );
+      tr.appendChild(tdStmt);
+
       els.problemsBody.appendChild(tr);
     });
+  }
+
+  function appendFormattedInline(parent, text) {
+    const parts = String(text).split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+    parts.forEach((part) => {
+      if (!part) return;
+      if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+        parent.appendChild(el("code", "inline-code", part.slice(1, -1)));
+      } else if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+        parent.appendChild(el("strong", "", part.slice(2, -2)));
+      } else {
+        parent.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function renderMarkdownSafe(mdText) {
+    const wrap = el("div", "statement-view");
+    const lines = String(mdText).replace(/\r\n/g, "\n").split("\n");
+    let inCode = false;
+    let codeLines = [];
+    let listNode = null;
+
+    const flushList = () => {
+      if (listNode) {
+        wrap.appendChild(listNode);
+        listNode = null;
+      }
+    };
+
+    lines.forEach((line) => {
+      if (line.trim().startsWith("```")) {
+        flushList();
+        if (!inCode) {
+          inCode = true;
+          codeLines = [];
+        } else {
+          wrap.appendChild(el("pre", "code-block", codeLines.join("\n")));
+          inCode = false;
+          codeLines = [];
+        }
+        return;
+      }
+      if (inCode) {
+        codeLines.push(line);
+        return;
+      }
+
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flushList();
+        return;
+      }
+      if (trimmed.startsWith("### ")) {
+        flushList();
+        const h = el("h3");
+        appendFormattedInline(h, trimmed.slice(4));
+        wrap.appendChild(h);
+        return;
+      }
+      if (trimmed.startsWith("## ")) {
+        flushList();
+        const h = el("h2");
+        appendFormattedInline(h, trimmed.slice(3));
+        wrap.appendChild(h);
+        return;
+      }
+      if (trimmed.startsWith("# ")) {
+        flushList();
+        const h = el("h1");
+        appendFormattedInline(h, trimmed.slice(2));
+        wrap.appendChild(h);
+        return;
+      }
+      if (/^[-*]\s+/.test(trimmed)) {
+        if (!listNode) listNode = el("ul");
+        const li = el("li");
+        appendFormattedInline(li, trimmed.replace(/^[-*]\s+/, ""));
+        listNode.appendChild(li);
+        return;
+      }
+      flushList();
+      const p = el("p");
+      appendFormattedInline(p, trimmed);
+      wrap.appendChild(p);
+    });
+    flushList();
+    return wrap;
+  }
+
+  async function openProblemStatementModal(pid, meta) {
+    els.modalTitle.textContent = `${pid} - ${meta.title || pid}`;
+    els.modalSubtitle.textContent =
+      `Giới hạn: ${meta.tMs} ms / ${meta.mMb} MB | Điểm tối đa: ${meta.maxScore} | ${meta.mode} (${meta.checker}) | ${meta.testCount} test`;
+    clearNode(els.modalBody);
+    els.modalBody.appendChild(el("p", "muted-text", "Đang tải nội dung đề bài..."));
+    els.detailModal.classList.remove("hidden");
+
+    try {
+      const resp = await fetch(`./data/statements/${encodeURIComponent(pid)}.md`, { cache: "no-store" });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const md = await resp.text();
+      clearNode(els.modalBody);
+      els.modalBody.appendChild(renderMarkdownSafe(md));
+    } catch (_) {
+      clearNode(els.modalBody);
+      els.modalBody.appendChild(
+        el("p", "muted-text", "Bài tập này chưa có file đề bài tiếng Việt (statement.md).")
+      );
+    }
   }
 
   function renderAll() {

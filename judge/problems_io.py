@@ -11,12 +11,12 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .engine import discover_testcases, load_problems
+from .engine import count_testcases, load_problems
 from .security import sanitize_identifier
 
 MAX_ZIP_ENTRIES = 500
-MAX_ZIP_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
-MAX_PROBLEM_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_ZIP_UNCOMPRESSED_BYTES = 200 * 1024 * 1024
+MAX_PROBLEM_UPLOAD_BYTES = 40 * 1024 * 1024
 
 INPUT_EXTS = {".in", ".inp"}
 OUTPUT_EXTS = {".out", ".ans"}
@@ -208,14 +208,15 @@ def create_or_update_problem(
 
 
 def list_problems_detailed(problems_dir: Path) -> list[dict[str, Any]]:
-    """Return all configured problems with their discovered testcase count."""
+    """Return all configured problems with their discovered testcase count and statement status."""
     problems = load_problems(problems_dir)
     out: list[dict[str, Any]] = []
     for pid in sorted(problems.keys()):
         cfg = problems[pid]
-        tcs = discover_testcases(problems_dir / pid)
+        pdir = problems_dir / pid
         d = cfg.to_dict()
-        d["test_count"] = len(tcs)
+        d["test_count"] = count_testcases(pdir)
+        d["has_statement"] = (pdir / "statement.md").exists()
         out.append(d)
     return out
 

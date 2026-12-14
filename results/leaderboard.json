@@ -4,9 +4,9 @@
     "total_submissions": 10,
     "ac_submissions": 8,
     "overall_ac_rate": 80.0,
-    "total_problems": 3,
-    "max_possible_score": 300.0,
-    "generated_at": "2026-12-14T13:51:58Z"
+    "total_problems": 6,
+    "max_possible_score": 3300.0,
+    "generated_at": "2026-12-14T14:39:32Z"
   },
   "problems": [
     {
@@ -21,7 +21,9 @@
       "unique_users": 4,
       "solved_users": 4,
       "user_ac_rate": 100.0,
-      "avg_best_score": 100.0
+      "avg_best_score": 100.0,
+      "test_count": 5,
+      "has_statement": false
     },
     {
       "problem_id": "ARRAY_SUM",
@@ -35,7 +37,9 @@
       "unique_users": 2,
       "solved_users": 2,
       "user_ac_rate": 100.0,
-      "avg_best_score": 100.0
+      "avg_best_score": 100.0,
+      "test_count": 5,
+      "has_statement": false
     },
     {
       "problem_id": "FLOAT_AVG",
@@ -49,7 +53,57 @@
       "unique_users": 3,
       "solved_users": 2,
       "user_ac_rate": 66.7,
-      "avg_best_score": 66.67
+      "avg_best_score": 66.67,
+      "test_count": 4,
+      "has_statement": false
+    },
+    {
+      "problem_id": "USACO23JAN_G1",
+      "title": "USACO 23 Jan Gold 1 - Tìm và Thay thế (Find and Replace)",
+      "max_score": 1000.0,
+      "scoring_mode": "ioi",
+      "checker": "token",
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "total_submissions": 0,
+      "unique_users": 0,
+      "solved_users": 0,
+      "user_ac_rate": 0.0,
+      "avg_best_score": 0.0,
+      "test_count": 15,
+      "has_statement": true
+    },
+    {
+      "problem_id": "USACO23JAN_G2",
+      "title": "USACO 23 Jan Gold 2 - Tắt đèn (Lights Off)",
+      "max_score": 1000.0,
+      "scoring_mode": "ioi",
+      "checker": "token",
+      "time_limit_ms": 4000,
+      "memory_limit_mb": 256,
+      "total_submissions": 0,
+      "unique_users": 0,
+      "solved_users": 0,
+      "user_ac_rate": 0.0,
+      "avg_best_score": 0.0,
+      "test_count": 20,
+      "has_statement": true
+    },
+    {
+      "problem_id": "USACO23JAN_G3",
+      "title": "USACO 23 Jan Gold 3 - Lộ trình của bò (Moo Route)",
+      "max_score": 1000.0,
+      "scoring_mode": "ioi",
+      "checker": "token",
+      "time_limit_ms": 2000,
+      "memory_limit_mb": 256,
+      "total_submissions": 0,
+      "unique_users": 0,
+      "solved_users": 0,
+      "user_ac_rate": 0.0,
+      "avg_best_score": 0.0,
+      "test_count": 21,
+      "has_statement": true
     }
   ],
   "users": [
@@ -59,7 +113,7 @@
       "full_name": "Nguyen Minh Anh",
       "group": "11A1",
       "total_score": 300.0,
-      "max_possible_score": 300.0,
+      "max_possible_score": 3300.0,
       "solved_count": 3,
       "attempted_count": 3,
       "total_submissions": 3,
@@ -106,7 +160,7 @@
       "full_name": "Pham Thu Ha",
       "group": "11A2",
       "total_score": 200.0,
-      "max_possible_score": 300.0,
+      "max_possible_score": 3300.0,
       "solved_count": 2,
       "attempted_count": 2,
       "total_submissions": 2,
@@ -143,7 +197,7 @@
       "full_name": "Tran Gia Bao",
       "group": "11A1",
       "total_score": 200.0,
-      "max_possible_score": 300.0,
+      "max_possible_score": 3300.0,
       "solved_count": 2,
       "attempted_count": 2,
       "total_submissions": 3,
@@ -180,7 +234,7 @@
       "full_name": "Le Hoang Nam",
       "group": "11A2",
       "total_score": 100.0,
-      "max_possible_score": 300.0,
+      "max_possible_score": 3300.0,
       "solved_count": 1,
       "attempted_count": 2,
       "total_submissions": 2,

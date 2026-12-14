@@ -27,8 +27,9 @@ def save_all_outputs(
     leaderboard: dict[str, Any],
     results_dir: Path,
     docs_data_dir: Optional[Path] = None,
+    problems_dir: Optional[Path] = None,
 ) -> None:
-    """Write submissions.json, leaderboard.json, and summary_by_user.xlsx (and mirror to docs/data)."""
+    """Write submissions.json, leaderboard.json, summary_by_user.xlsx (and mirror to docs/data)."""
     results_dir.mkdir(parents=True, exist_ok=True)
     sub_json_path = results_dir / "submissions.json"
     lb_json_path = results_dir / "leaderboard.json"
@@ -55,6 +56,17 @@ def save_all_outputs(
         shutil.copy2(sub_json_path, docs_data_dir / "submissions.json")
         shutil.copy2(lb_json_path, docs_data_dir / "leaderboard.json")
         shutil.copy2(summary_xlsx_path, docs_data_dir / "summary_by_user.xlsx")
+        if problems_dir is not None and problems_dir.exists():
+            stmt_out_dir = docs_data_dir / "statements"
+            if stmt_out_dir.exists():
+                shutil.rmtree(stmt_out_dir)
+            stmt_out_dir.mkdir(parents=True, exist_ok=True)
+            for pdir in sorted(problems_dir.iterdir()):
+                if not pdir.is_dir():
+                    continue
+                stmt_file = pdir / "statement.md"
+                if stmt_file.exists():
+                    shutil.copy2(stmt_file, stmt_out_dir / f"{pdir.name}.md")
 
 
 def collect_inbox_batches(inbox_dir: Path) -> list[Path]:
@@ -119,8 +131,14 @@ def grade_sources(
         newly_graded += 1
 
     all_submissions = list(existing.values())
-    leaderboard = aggregate_results(all_submissions, problems)
-    save_all_outputs(all_submissions, leaderboard, results_dir, docs_data_dir)
+    leaderboard = aggregate_results(all_submissions, problems, problems_dir=problems_dir)
+    save_all_outputs(
+        all_submissions,
+        leaderboard,
+        results_dir,
+        docs_data_dir,
+        problems_dir=problems_dir,
+    )
 
     return {
         "excel_files_count": len(excel_files),
