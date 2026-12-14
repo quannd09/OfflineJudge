@@ -6,7 +6,7 @@
     "overall_ac_rate": 80.0,
     "total_problems": 3,
     "max_possible_score": 300.0,
-    "generated_at": "2026-12-14T13:20:37Z"
+    "generated_at": "2026-12-14T13:28:17Z"
   },
   "problems": [
     {
@@ -115,16 +115,6 @@
       "total_best_time_ms": 11.51,
       "last_submitted_at": "2026-12-14 20:18:00",
       "problems": {
-        "APLUSB": {
-          "problem_id": "APLUSB",
-          "attempts": 1,
-          "best_score": 100.0,
-          "max_score": 100.0,
-          "best_verdict": "AC",
-          "best_time_ms": 9.02,
-          "best_submission_id": "SUB-009",
-          "solved": true
-        },
         "FLOAT_AVG": {
           "problem_id": "FLOAT_AVG",
           "attempts": 1,
@@ -133,6 +123,16 @@
           "best_verdict": "AC",
           "best_time_ms": 2.49,
           "best_submission_id": "SUB-010",
+          "solved": true
+        },
+        "APLUSB": {
+          "problem_id": "APLUSB",
+          "attempts": 1,
+          "best_score": 100.0,
+          "max_score": 100.0,
+          "best_verdict": "AC",
+          "best_time_ms": 9.02,
+          "best_submission_id": "SUB-009",
           "solved": true
         }
       }
@@ -152,16 +152,6 @@
       "total_best_time_ms": 115.06,
       "last_submitted_at": "2026-12-14 20:15:00",
       "problems": {
-        "ARRAY_SUM": {
-          "problem_id": "ARRAY_SUM",
-          "attempts": 1,
-          "best_score": 100.0,
-          "max_score": 100.0,
-          "best_verdict": "AC",
-          "best_time_ms": 112.48,
-          "best_submission_id": "SUB-005",
-          "solved": true
-        },
         "APLUSB": {
           "problem_id": "APLUSB",
           "attempts": 2,
@@ -170,6 +160,16 @@
           "best_verdict": "AC",
           "best_time_ms": 2.58,
           "best_submission_id": "SUB-008",
+          "solved": true
+        },
+        "ARRAY_SUM": {
+          "problem_id": "ARRAY_SUM",
+          "attempts": 1,
+          "best_score": 100.0,
+          "max_score": 100.0,
+          "best_verdict": "AC",
+          "best_time_ms": 112.48,
+          "best_submission_id": "SUB-005",
           "solved": true
         }
       }
