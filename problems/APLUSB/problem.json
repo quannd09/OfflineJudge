@@ -1,6 +1,6 @@
 {
   "problem_id": "APLUSB",
-  "title": "Tong hai so nguyen (A + B)",
+  "title": "Tổng hai số nguyên (A + B)",
   "time_limit_ms": 1000,
   "memory_limit_mb": 256,
   "max_score": 100,

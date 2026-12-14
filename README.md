@@ -1,125 +1,121 @@
-# OfflineJudge - Cham bai qua Excel va Server GitHub
+# OfflineJudge - Chấm bài qua Excel, Google Form/Sheets và Server GitHub
 
-He thong cham bai lap trinh (C, C++, Python) cho phep thi sinh/giao vien nop bai bang file Excel (`.xlsx`), tu dong dong goi va gui len server (chay truc tiep tren GitHub Actions hoac may chu HTTP noi bo), cham diem theo bo test va tong hop bang xep hang theo tung nguoi dung.
+Hệ thống chấm bài lập trình (C, C++, Python) cho phép thí sinh/giáo viên nộp bài bằng file Excel (`.xlsx`) hoặc qua Google Form -> Google Sheets, tự động đóng gói và gửi lên server (chạy trực tiếp trên GitHub Actions hoặc máy chủ HTTP nội bộ), chấm điểm theo bộ test và tổng hợp bảng xếp hạng theo từng người dùng.
 
-## Kien truc he thong
+## Kiến trúc hệ thống
 
 ```text
 +-----------------------+       +-------------------------------+       +-----------------------------+
-| File Excel (.xlsx)    | ----> | CLI: python -m judge submit   | ----> | GitHub Repo (inbox/*.xlsx)  |
-| - ma nguon truc tiep  |       | - goi file code ngoai vao     |       | hoac Local HTTP Server      |
-| - hoac duong dan file |       |   o source_code               |       | (POST /api/submit-excel)    |
+| Excel (.xlsx) /       | ----> | CLI: python -m judge submit   | ----> | GitHub Repo (inbox/)      |
+| Google Form -> Sheets |       | hoặc Google Apps Script       |       | hoặc Local HTTP Server      |
 +-----------------------+       +-------------------------------+       +-----------------------------+
                                                                                       |
                                                                                       v
 +-----------------------+       +-------------------------------+       +-----------------------------+
 | GitHub Pages / Web UI | <---- | Job publish & deploy-pages    | <---- | Job grade (permissions: {}) |
-| - Bang xep hang user  |       | - results/leaderboard.json    |       | - Bien dich & chay sandbox  |
-| - Tai summary Excel   |       | - results/summary_by_user.xlsx|       | - Tinh diem IOI / ICPC      |
+| - Bảng xếp hạng user  |       | - results/leaderboard.json    |       | - Biên dịch & chạy sandbox  |
+| - Tải summary Excel   |       | - results/summary_by_user.xlsx|       | - Tính điểm IOI / ICPC      |
 +-----------------------+       +-------------------------------+       +-----------------------------+
 ```
 
-### Tan dung tai nguyen GitHub mien phi
-- **Luu tru bai nop & ket qua**: Git repository (`inbox/*.xlsx`, `problems/`, `results/`).
-- **Server cham bai (Compute)**: GitHub Actions (`ubuntu-latest`) tu dong chay moi khi co file `.xlsx` moi duoc day vao `inbox/`. Job cham bai (`grade`) chay voi `permissions: {}` (khong co quyen truy cap token hay ghi repo) de co lap ma nguon nguoi dung, sau do chuyen artifact ket qua sang job `publish` de commit.
-- **Web Dashboard**: GitHub Pages phuc vu giao dien xem bang xep hang va tai file `summary_by_user.xlsx` ma khong can thue VPS.
+### Tận dụng tài nguyên GitHub miễn phí
+- **Lưu trữ bài nộp & kết quả**: Git repository (`inbox/` hỗ trợ `.xlsx`, `.json`, `.csv`, `problems/`, `results/`).
+- **Server chấm bài (Compute)**: GitHub Actions (`ubuntu-latest`) tự động chạy mỗi khi có đợt nộp mới trong `inbox/`. Job chấm bài (`grade`) chạy với `permissions: {}` (không có quyền truy cập token hay ghi repo) để cô lập mã nguồn người dùng, sau đó chuyển artifact kết quả sang job `publish` để commit.
+- **Web Dashboard**: GitHub Pages phục vụ giao diện xem bảng xếp hạng và tải file `summary_by_user.xlsx` mà không cần thuê VPS.
 
-## Cau truc thu muc
+## Cấu trúc thư mục
 
-- `judge/`: ma nguon he thong cham bai (`cli.py`, `engine.py`, `checker.py`, `excel_io.py`, `aggregator.py`, `storage.py`, `github_client.py`, `server.py`, `security.py`).
-- `problems/`: danh sach bai tap mau (`APLUSB`, `ARRAY_SUM`, `FLOAT_AVG`), moi bai co `problem.json` va thu muc `tests/*.in`, `*.out`.
-- `templates/`: file Excel mau (`submissions_template.xlsx`).
-- `inbox/`: noi chua cac dot nop bai `.xlsx`.
-- `results/`: ket qua JSON (`leaderboard.json`, `submissions.json`) va bao cao Excel 3 sheet (`summary_by_user.xlsx`).
-- `docs/`: giao dien Web tinh cho GitHub Pages va Local Server (dong bo du lieu tai `docs/data/`).
-- `.github/workflows/judge.yml`: workflow 3 buoc (`grade` -> `publish` -> `deploy-pages`).
+- `judge/`: mã nguồn hệ thống chấm bài (`cli.py`, `engine.py`, `checker.py`, `excel_io.py`, `aggregator.py`, `storage.py`, `github_client.py`, `server.py`, `security.py`).
+- `google_workspace/`: bộ Google Apps Script (`Code.gs`) và hướng dẫn (`HUONG_DAN_GOOGLE_FORM_SHEET.md`) để tạo Google Form nộp bài -> Google Sheet -> đẩy lên GitHub chấm tự động.
+- `problems/`: danh sách bài tập mẫu (`APLUSB`, `ARRAY_SUM`, `FLOAT_AVG`), mỗi bài có `problem.json` và thư mục `tests/*.in`, `*.out`.
+- `templates/`: file Excel mẫu (`submissions_template.xlsx`).
+- `inbox/`: nơi chứa các đợt nộp bài `.xlsx`, `.json`, `.csv`.
+- `results/`: kết quả JSON (`leaderboard.json`, `submissions.json`) và báo cáo Excel 3 sheet (`summary_by_user.xlsx`).
+- `docs/`: giao diện Web tĩnh cho GitHub Pages và Local Server (đồng bộ dữ liệu tại `docs/data/`).
+- `.github/workflows/judge.yml`: workflow 3 bước (`grade` -> `publish` -> `deploy-pages`).
 
-## Cai dat nhanh
+## Cài đặt nhanh
 
-Yeu cau: Python 3.10+, `openpyxl`, va trinh bien dich `g++` / `gcc` (neu cham C/C++).
+Yêu cầu: Python 3.10+, `openpyxl`, và trình biên dịch `g++` / `gcc` (nếu chấm C/C++).
 
 ```bash
 cd OfflineJudge
 pip install -r requirements.txt
 ```
 
-## Cach 1: Chay 100% Offline hoac qua LAN Server
+## Cách 1: Chạy 100% Offline hoặc qua LAN Server
 
-1. Tao file Excel mau (da co san 7 bai nop mau cho 3 thi sinh):
+1. Tạo file Excel mẫu (đã có sẵn 7 bài nộp mẫu cho 3 thí sinh):
 
 ```bash
 python -m judge init-template -o templates/submissions_template.xlsx
 ```
 
-2. Cham truc tiep file Excel va xuat bang xep hang + bao cao tong hop:
+2. Chấm trực tiếp file Excel và xuất bảng xếp hạng + báo cáo tổng hợp:
 
 ```bash
 python -m judge grade --excel templates/submissions_template.xlsx --problems problems --results results --docs-data docs/data
 ```
 
-3. Mo Web Dashboard + API nop file Excel truc tiep qua trinh duyet:
+3. Mở Web Dashboard + API nộp file Excel trực tiếp qua trình duyệt:
 
 ```bash
 python -m judge serve --host 127.0.0.1 --port 8000
 ```
 
-Truy cap `http://127.0.0.1:8000`. Khi chay qua `serve`, giao dien tu dong hien khung chon file `.xlsx` de nop va cham ngay.
+Truy cập `http://127.0.0.1:8000`. Khi chạy qua `serve`, giao diện tự động hiện khung chọn file `.xlsx` để nộp và chấm ngay.
 
-May tram khac trong mang LAN co the nop file Excel qua lenh:
+Máy trạm khác trong mạng LAN có thể nộp file Excel qua lệnh:
 
 ```bash
 python -m judge submit --excel bai_nop.xlsx --mode http --server http://<IP-MAY-CHU>:8000
 ```
 
-## Cach 2: Trien khai Server cham bai tren GitHub (Serverless)
+## Cách 2: Chấm trên GitHub (Serverless) & Google Form / Sheets
 
-1. Tao mot repository moi tren GitHub va push toan bo thu muc `OfflineJudge/` len nhanh `main`.
-2. Vao **Settings -> Pages -> Build and deployment -> Source**, chon **GitHub Actions**.
-3. Tao Fine-grained Personal Access Token (chi cap quyen cho repo nay):
-   - **Contents**: Read and write
-   - **Actions**: Read-only (neu muon dung co `--wait`)
-4. Nop file Excel tu may ca nhan len GitHub:
+1. Đưa thư mục `OfflineJudge/` lên GitHub repository, vào **Settings -> Pages -> Build and deployment -> Source** chọn **GitHub Actions**.
+2. Nộp file Excel trực tiếp bằng Git đã cấu hình trên máy:
+
+```bash
+python -m judge submit --excel templates/submissions_template.xlsx --mode git --branch main
+```
+
+3. Hoặc nộp qua GitHub API bằng Fine-grained PAT (`Contents: Read & Write`, `Actions: Read-only`):
 
 ```bash
 set GITHUB_TOKEN=github_pat_xxx
 python -m judge submit --excel templates/submissions_template.xlsx --mode github --repo <owner>/<repo> --wait --download-summary results/downloaded_summary.xlsx
 ```
 
-Hoac neu may da cau hinh `git push`, co the dung:
+4. Nếu muốn gửi 1 link **Google Form** cho học sinh nhập bài -> đổ về **Google Sheet** -> tự động chấm trên GitHub, xem hướng dẫn tại [google_workspace/HUONG_DAN_GOOGLE_FORM_SHEET.md](google_workspace/HUONG_DAN_GOOGLE_FORM_SHEET.md).
 
-```bash
-python -m judge submit --excel bai_nop.xlsx --mode git --branch main
-```
+## Định dạng cột trong file Excel / Google Sheets nộp bài
 
-Sau vai chuc giay, GitHub Actions se cham xong, cap nhat `results/summary_by_user.xlsx` va day bang diem len GitHub Pages (`https://<owner>.github.io/<repo>/`).
+Sheet tên `Submissions` (hoặc sheet đầu tiên):
 
-## Dinh dang cot trong file Excel nop bai
-
-Sheet ten `Submissions` (hoac sheet dau tien):
-
-| Cot | Bat buoc | Y nghia |
+| Cột | Bắt buộc | Ý nghĩa |
 |---|---|---|
-| `submission_id` | Khong | Ma bai nop duy nhat (neu de trong he thong tu sinh theo hash noi dung) |
-| `user_id` | Co | Ma thi sinh (chi gom chu, so, `_`, `-`, `.`) |
-| `full_name` | Khuyen nghi | Ho va ten thi sinh |
-| `group` | Khong | Lop / nhom / don vi |
-| `problem_id` | Co | Ma bai tap khop voi thu muc trong `problems/` |
-| `language` | Co* | `cpp`, `c`, `py` (co the tu suy ra tu duoi `source_path`) |
-| `source_code` | Co* | Ma nguon dan truc tiep trong o Excel |
-| `source_path` | Khong | Duong dan tuong doi toi file code tren may; lenh `submit` se tu dong goi noi dung vao `source_code` |
-| `submitted_at` | Khong | Thoi gian nop (`YYYY-MM-DD HH:MM:SS`) |
+| `submission_id` | Không | Mã bài nộp duy nhất (nếu để trống hệ thống tự sinh theo hash nội dung) |
+| `user_id` | Có | Mã thí sinh (chỉ gồm chữ, số, `_`, `-`, `.`) |
+| `full_name` | Khuyến nghị | Họ và tên thí sinh |
+| `group` | Không | Lớp / nhóm / đơn vị |
+| `problem_id` | Có | Mã bài tập khớp với thư mục trong `problems/` |
+| `language` | Có* | `cpp`, `c`, `py` (có thể tự suy ra từ đuôi `source_path`) |
+| `source_code` | Có* | Mã nguồn dán trực tiếp trong ô Excel |
+| `source_path` | Không | Đường dẫn tương đối tới file code trên máy; lệnh `submit` sẽ tự động gói nội dung vào `source_code` |
+| `submitted_at` | Không | Thời gian nộp (`YYYY-MM-DD HH:MM:SS`) |
 
-Cac ten cot tieng Viet tuong duong (`ma_hoc_sinh`, `ho_ten`, `lop`, `ma_bai`, `ngon_ngu`, `ma_nguon`, `duong_dan`, `thoi_gian_nop`) cung duoc ho tro tu dong.
+Các tên cột tiếng Việt tương đương (`Mã học sinh`, `Họ và tên`, `Lớp`, `Mã bài tập`, `Ngôn ngữ`, `Mã nguồn`, `Đường dẫn`, `Dấu thời gian`) cũng được hỗ trợ tự động.
 
-## Them bai tap moi
+## Thêm bài tập mới
 
-Tao thu muc `problems/<PROBLEM_ID>/`:
+Tạo thư mục `problems/<PROBLEM_ID>/`:
 - `problem.json`:
 
 ```json
 {
   "problem_id": "MY_PROB",
-  "title": "Ten bai tap",
+  "title": "Tên bài tập",
   "time_limit_ms": 1000,
   "memory_limit_mb": 256,
   "max_score": 100,
@@ -129,11 +125,11 @@ Tao thu muc `problems/<PROBLEM_ID>/`:
 }
 ```
 
-- `tests/`: dat cac cap file `01.in` / `01.out`, `02.in` / `02.out`, ...
-- `scoring_mode`: `ioi` (tinh diem tung test) hoac `icpc` (chi co diem khi AC toan bo test).
-- `checker`: `token` (bo qua khoang trang thua), `exact` (so khop tung dong), `float` (so khop so thuc voi sai so `float_epsilon`).
+- `tests/`: đặt các cặp file `01.in` / `01.out`, `02.in` / `02.out`, ...
+- `scoring_mode`: `ioi` (tính điểm từng test) hoặc `icpc` (chỉ có điểm khi AC toàn bộ test).
+- `checker`: `token` (bỏ qua khoảng trắng thừa), `exact` (so khớp từng dòng), `float` (so khớp số thực với sai số `float_epsilon`).
 
-## Kiem thu tu dong
+## Kiểm thử tự động
 
 ```bash
 python -m unittest discover -s tests -v

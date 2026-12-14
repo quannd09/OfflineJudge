@@ -437,7 +437,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-001",
             "hs001",
-            "Nguyen Minh Anh",
+            "Nguyễn Minh Anh",
             "11A1",
             "APLUSB",
             "cpp",
@@ -448,7 +448,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-002",
             "hs001",
-            "Nguyen Minh Anh",
+            "Nguyễn Minh Anh",
             "11A1",
             "ARRAY_SUM",
             "py",
@@ -459,7 +459,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-003",
             "hs001",
-            "Nguyen Minh Anh",
+            "Nguyễn Minh Anh",
             "11A1",
             "FLOAT_AVG",
             "py",
@@ -470,7 +470,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-004",
             "hs002",
-            "Tran Gia Bao",
+            "Trần Gia Bảo",
             "11A1",
             "APLUSB",
             "cpp",
@@ -481,7 +481,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-005",
             "hs002",
-            "Tran Gia Bao",
+            "Trần Gia Bảo",
             "11A1",
             "ARRAY_SUM",
             "cpp",
@@ -492,7 +492,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-006",
             "hs003",
-            "Le Hoang Nam",
+            "Lê Hoàng Nam",
             "11A2",
             "APLUSB",
             "py",
@@ -503,7 +503,7 @@ def create_submission_template(output_path: Path) -> Path:
         [
             "SUB-007",
             "hs003",
-            "Le Hoang Nam",
+            "Lê Hoàng Nam",
             "11A2",
             "FLOAT_AVG",
             "cpp",
@@ -535,18 +535,18 @@ def create_submission_template(output_path: Path) -> Path:
     ws.column_dimensions["G"].width = 52
 
     guide = wb.create_sheet("HuongDan")
-    guide.append(["Cot", "Bat buoc", "Mo ta"])
+    guide.append(["Cột", "Bắt buộc", "Mô tả"])
     _style_header_row(guide, 3)
     guide_rows = [
-        ["submission_id", "Khong", "Ma bai nop duy nhat. Neu de trong, he thong tu sinh theo noi dung bai nop."],
-        ["user_id", "Co", "Ma thi sinh / hoc sinh (chi gom chu, so, dau gach duoi, gach ngang, dau cham)."],
-        ["full_name", "Khuyen nghi", "Ho va ten day du de hien thi tren bang xep hang."],
-        ["group", "Khong", "Lop, nhom hoac don vi cua thi sinh."],
-        ["problem_id", "Co", "Ma bai tap khop voi thu muc trong problems/ (vi du: APLUSB, ARRAY_SUM, FLOAT_AVG)."],
-        ["language", "Co*", "Ngon ngu: cpp, c, py. Neu dung source_path co duoi file, he thong co the tu suy ra."],
-        ["source_code", "Co*", "Ma nguon dan truc tiep vao o Excel (hoac dung source_path de tro toi file code)."],
-        ["source_path", "Khong", "Duong dan tuong doi toi file code tren may. Khi dung lenh submit, he thong tu dong goi noi dung file vao source_code."],
-        ["submitted_at", "Khong", "Thoi gian nop bai (YYYY-MM-DD HH:MM:SS)."],
+        ["submission_id", "Không", "Mã bài nộp duy nhất. Nếu để trống, hệ thống tự sinh theo nội dung bài nộp."],
+        ["user_id", "Có", "Mã thí sinh / học sinh (chỉ gồm chữ, số, dấu gạch dưới, gạch ngang, dấu chấm)."],
+        ["full_name", "Khuyến nghị", "Họ và tên đầy đủ để hiển thị trên bảng xếp hạng."],
+        ["group", "Không", "Lớp, nhóm hoặc đơn vị của thí sinh."],
+        ["problem_id", "Có", "Mã bài tập khớp với thư mục trong problems/ (ví dụ: APLUSB, ARRAY_SUM, FLOAT_AVG)."],
+        ["language", "Có*", "Ngôn ngữ: cpp, c, py. Nếu dùng source_path có đuôi file, hệ thống có thể tự suy ra."],
+        ["source_code", "Có*", "Mã nguồn dán trực tiếp vào ô Excel (hoặc dùng source_path để trỏ tới file code)."],
+        ["source_path", "Không", "Đường dẫn tương đối tới file code trên máy. Khi dùng lệnh submit, hệ thống tự động gói nội dung file vào source_code."],
+        ["submitted_at", "Không", "Thời gian nộp bài (YYYY-MM-DD HH:MM:SS)."],
     ]
     for r in guide_rows:
         guide.append(r)

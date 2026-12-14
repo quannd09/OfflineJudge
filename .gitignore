@@ -6,6 +6,7 @@ venv/
 *.exe
 a.out
 main.out
+~$*.xlsx
 !problems/**/tests/*.out
 .DS_Store
 tmp/

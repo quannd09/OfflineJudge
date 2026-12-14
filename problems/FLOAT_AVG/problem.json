@@ -1,6 +1,6 @@
 {
   "problem_id": "FLOAT_AVG",
-  "title": "Trung binh cong so thuc",
+  "title": "Trung bình cộng số thực",
   "time_limit_ms": 1000,
   "memory_limit_mb": 256,
   "max_score": 100,

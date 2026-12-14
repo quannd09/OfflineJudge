@@ -1,11 +1,11 @@
 /**
- * OfflineJudge - Google Form + Google Sheets -> GitHub Actions Integration
+ * OfflineJudge - Tích hợp Google Form + Google Sheets -> GitHub Actions
  *
- * Cach dung nhanh (1 lan cai dat):
- * 1. Tao mot Google Sheet moi tren Google Drive.
- * 2. Vao Tien ich mo rong -> Apps Script, dan toan bo file nay vao Code.gs va bam Luu.
- * 3. Chon ham createSubmissionFormAndSheet -> bam Chay -> cap quyen.
- * 4. Quay lai Google Sheet (bam F5 neu can), chon menu OfflineJudge -> Cai dat GitHub Token & Repo.
+ * Cách dùng nhanh (cài đặt 1 lần):
+ * 1. Tạo một Google Sheet mới trên Google Drive.
+ * 2. Vào Tiện ích mở rộng -> Apps Script, dán toàn bộ file này vào Code.gs và bấm Lưu.
+ * 3. Chọn hàm createSubmissionFormAndSheet -> bấm Chạy -> cấp quyền.
+ * 4. Quay lại Google Sheet (bấm F5 nếu cần), chọn menu OfflineJudge -> Cài đặt GitHub Token & Repo.
  */
 
 var DEFAULT_REPO = "quannd09/OfflineJudge";
@@ -17,14 +17,15 @@ function onOpen() {
   try {
     SpreadsheetApp.getUi()
       .createMenu("OfflineJudge")
-      .addItem("Tao Google Form nop bai (lan dau)", "createSubmissionFormAndSheet")
+      .addItem("Tạo Google Form nộp bài (lần đầu)", "createSubmissionFormAndSheet")
+      .addItem("Cập nhật tiếng Việt có dấu cho Form cũ", "updateExistingFormToVietnamese")
       .addSeparator()
-      .addItem("Cai dat GitHub Token & Repo", "configureGitHubSettings")
-      .addItem("Day bai moi len GitHub cham ngay", "pushNewSubmissionsToGitHub")
-      .addItem("Cap nhat bang diem tu GitHub", "pullLeaderboardToSheet")
+      .addItem("Cài đặt GitHub Token & Repo", "configureGitHubSettings")
+      .addItem("Đẩy bài mới lên GitHub chấm ngay", "pushNewSubmissionsToGitHub")
+      .addItem("Cập nhật bảng điểm từ GitHub", "pullLeaderboardToSheet")
       .addSeparator()
-      .addItem("Bat tu dong cham moi 5 phut", "installAutoSyncTrigger")
-      .addItem("Tat tu dong cham", "removeAutoSyncTrigger")
+      .addItem("Bật tự động chấm mỗi 5 phút", "installAutoSyncTrigger")
+      .addItem("Tắt tự động chấm", "removeAutoSyncTrigger")
       .addToUi();
   } catch (err) {
     Logger.log("onOpen skipped (non-UI context): " + err);
@@ -40,41 +41,41 @@ function createSubmissionFormAndSheet() {
     ss = null;
   }
   if (!ss) {
-    ss = SpreadsheetApp.create("OfflineJudge - Danh sach bai nop");
+    ss = SpreadsheetApp.create("OfflineJudge - Danh sách bài nộp");
   }
 
-  var form = FormApp.create("Nop bai lap trinh - OfflineJudge");
+  var form = FormApp.create("Nộp bài lập trình - OfflineJudge");
   form.setDescription(
-    "Dien day du thong tin va dan ma nguon bai lam. He thong se tu dong chuyen ve Google Sheet va cham tren GitHub."
+    "Điền đầy đủ thông tin và dán mã nguồn bài làm. Hệ thống sẽ tự động chuyển về Google Sheet và chấm trên GitHub."
   );
   form.setCollectEmail(false);
 
   form.addTextItem()
-    .setTitle("Ma hoc sinh (user_id)")
-    .setHelpText("Chi dung chu cai, so, dau gach duoi (_) hoac gach ngang (-). Vi du: hs001")
+    .setTitle("Mã học sinh (user_id)")
+    .setHelpText("Chỉ dùng chữ cái, số, dấu gạch dưới (_) hoặc gạch ngang (-). Ví dụ: hs001")
     .setRequired(true);
 
   form.addTextItem()
-    .setTitle("Ho va ten (full_name)")
-    .setHelpText("Vi du: Nguyen Minh Anh")
+    .setTitle("Họ và tên (full_name)")
+    .setHelpText("Ví dụ: Nguyễn Minh Anh")
     .setRequired(true);
 
   form.addTextItem()
-    .setTitle("Lop / Nhom (group)")
-    .setHelpText("Vi du: 11A1")
+    .setTitle("Lớp / Nhóm (group)")
+    .setHelpText("Ví dụ: 11A1")
     .setRequired(false);
 
   var probItem = form.addListItem();
-  probItem.setTitle("Ma bai tap (problem_id)").setRequired(true);
+  probItem.setTitle("Mã bài tập (problem_id)").setRequired(true);
   probItem.setChoiceValues(DEFAULT_PROBLEMS);
 
   var langItem = form.addListItem();
-  langItem.setTitle("Ngon ngu (language)").setRequired(true);
+  langItem.setTitle("Ngôn ngữ (language)").setRequired(true);
   langItem.setChoiceValues(DEFAULT_LANGUAGES);
 
   form.addParagraphTextItem()
-    .setTitle("Ma nguon (source_code)")
-    .setHelpText("Dan toan bo code C++, C hoac Python vao day.")
+    .setTitle("Mã nguồn (source_code)")
+    .setHelpText("Dán toàn bộ code C++, C hoặc Python vào đây.")
     .setRequired(true);
 
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
@@ -94,33 +95,78 @@ function createSubmissionFormAndSheet() {
     props.setProperty("GITHUB_BRANCH", DEFAULT_BRANCH);
   }
 
-  ensureTab_(ss, "BangDiem");
-  var guide = ensureTab_(ss, "HuongDan");
-  guide.clearContents();
-  guide.getRange(1, 1, 6, 2).setValues([
-    ["Thong tin he thong", "Gia tri"],
-    ["Link Google Form gui cho thi sinh", formUrl],
-    ["Link chinh sua Google Form (giao vien)", editUrl],
-    ["Link Google Sheet tong hop", sheetUrl],
-    ["GitHub Repository cham bai", props.getProperty("GITHUB_REPO")],
-    ["Link xem bang xep hang Web", "https://quannd09.github.io/OfflineJudge/"]
-  ]);
-  guide.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#047857").setFontColor("#ffffff");
-  guide.autoResizeColumns(1, 2);
+  ensureTab_(ss, "Bảng điểm");
+  writeGuideTab_(ss, formUrl, editUrl, sheetUrl, props.getProperty("GITHUB_REPO"));
 
-  Logger.log("Link Google Form (gui cho thi sinh): " + formUrl);
+  Logger.log("Link Google Form (gửi cho thí sinh): " + formUrl);
   Logger.log("Link Google Sheet: " + sheetUrl);
 
-  try {
-    SpreadsheetApp.getUi().alert(
-      "Da tao Google Form va lien ket Sheet thanh cong!\n\n" +
-      "Link gui cho thi sinh:\n" + formUrl + "\n\n" +
-      "Link nay cung da duoc luu trong tab HuongDan."
-    );
-  } catch (e) {
-    // Running from script editor without active UI
-  }
+  notify_(
+    "Đã tạo Google Form và liên kết Sheet thành công!\n\n" +
+    "Link gửi cho thí sinh:\n" + formUrl + "\n\n" +
+    "Link này cũng đã được lưu trong tab Hướng dẫn."
+  );
   return formUrl;
+}
+
+function updateExistingFormToVietnamese() {
+  var props = PropertiesService.getScriptProperties();
+  var editUrl = props.getProperty("FORM_EDIT_URL") || "";
+  var ss = getTargetSpreadsheet_(props);
+  var form = null;
+
+  if (editUrl) {
+    form = FormApp.openByUrl(editUrl);
+  } else {
+    var linkedUrl = ss.getFormUrl();
+    if (linkedUrl) {
+      form = FormApp.openByUrl(linkedUrl);
+    }
+  }
+
+  if (!form) {
+    notify_("Không tìm thấy Google Form đã liên kết để cập nhật. Hãy chạy tạo Form lần đầu nếu chưa có.");
+    return;
+  }
+
+  form.setTitle("Nộp bài lập trình - OfflineJudge");
+  form.setDescription(
+    "Điền đầy đủ thông tin và dán mã nguồn bài làm. Hệ thống sẽ tự động chuyển về Google Sheet và chấm trên GitHub."
+  );
+
+  var items = form.getItems();
+  for (var i = 0; i < items.length; i++) {
+    var item = items[i];
+    var title = (item.getTitle() || "").toLowerCase();
+    if (title.indexOf("user_id") >= 0 || title.indexOf("hoc sinh") >= 0 || title.indexOf("học sinh") >= 0) {
+      item.setTitle("Mã học sinh (user_id)");
+      item.setHelpText("Chỉ dùng chữ cái, số, dấu gạch dưới (_) hoặc gạch ngang (-). Ví dụ: hs001");
+    } else if (title.indexOf("full_name") >= 0 || title.indexOf("ho va ten") >= 0 || title.indexOf("họ và tên") >= 0) {
+      item.setTitle("Họ và tên (full_name)");
+      item.setHelpText("Ví dụ: Nguyễn Minh Anh");
+    } else if (title.indexOf("group") >= 0 || title.indexOf("lop") >= 0 || title.indexOf("lớp") >= 0) {
+      item.setTitle("Lớp / Nhóm (group)");
+      item.setHelpText("Ví dụ: 11A1");
+    } else if (title.indexOf("problem_id") >= 0 || title.indexOf("bai tap") >= 0 || title.indexOf("bài tập") >= 0) {
+      item.setTitle("Mã bài tập (problem_id)");
+    } else if (title.indexOf("language") >= 0 || title.indexOf("ngon ngu") >= 0 || title.indexOf("ngôn ngữ") >= 0) {
+      item.setTitle("Ngôn ngữ (language)");
+    } else if (title.indexOf("source_code") >= 0 || title.indexOf("ma nguon") >= 0 || title.indexOf("mã nguồn") >= 0) {
+      item.setTitle("Mã nguồn (source_code)");
+      item.setHelpText("Dán toàn bộ code C++, C hoặc Python vào đây.");
+    }
+  }
+
+  var formUrl = form.getPublishedUrl();
+  var currentEditUrl = form.getEditUrl();
+  props.setProperty("FORM_URL", formUrl);
+  props.setProperty("FORM_EDIT_URL", currentEditUrl);
+  writeGuideTab_(ss, formUrl, currentEditUrl, ss.getUrl(), props.getProperty("GITHUB_REPO") || DEFAULT_REPO);
+
+  notify_(
+    "Đã cập nhật toàn bộ tiêu đề và hướng dẫn trên Google Form cũ sang tiếng Việt có dấu!\n\n" +
+    "Link Form giữ nguyên:\n" + formUrl
+  );
 }
 
 function configureGitHubSettings() {
@@ -128,24 +174,24 @@ function configureGitHubSettings() {
   var props = PropertiesService.getScriptProperties();
 
   var repoResp = ui.prompt(
-    "Cau hinh GitHub Repo",
-    "Nhap owner/repo (mac dinh: " + (props.getProperty("GITHUB_REPO") || DEFAULT_REPO) + "):",
+    "Cấu hình GitHub Repo",
+    "Nhập owner/repo (mặc định: " + (props.getProperty("GITHUB_REPO") || DEFAULT_REPO) + "):",
     ui.ButtonSet.OK_CANCEL
   );
   if (repoResp.getSelectedButton() !== ui.Button.OK) return;
   var repo = (repoResp.getResponseText() || props.getProperty("GITHUB_REPO") || DEFAULT_REPO).trim();
 
   var branchResp = ui.prompt(
-    "Cau hinh Nhanh Git",
-    "Nhap ten nhanh (mac dinh: " + (props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH) + "):",
+    "Cấu hình Nhánh Git",
+    "Nhập tên nhánh (mặc định: " + (props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH) + "):",
     ui.ButtonSet.OK_CANCEL
   );
   if (branchResp.getSelectedButton() !== ui.Button.OK) return;
   var branch = (branchResp.getResponseText() || props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH).trim();
 
   var tokenResp = ui.prompt(
-    "Cau hinh GitHub Token",
-    "Dan Fine-grained PAT (quyen Contents: Read and write cho repo " + repo + "). De trong neu muon giu token cu:",
+    "Cấu hình GitHub Token",
+    "Dán Fine-grained PAT (quyền Contents: Read and write cho repo " + repo + "). Để trống nếu muốn giữ token cũ:",
     ui.ButtonSet.OK_CANCEL
   );
   if (tokenResp.getSelectedButton() !== ui.Button.OK) return;
@@ -156,7 +202,7 @@ function configureGitHubSettings() {
   if (token) {
     props.setProperty("GITHUB_TOKEN", token);
   }
-  ui.alert("Da luu cau hinh GitHub cho repo: " + repo + " (" + branch + ").");
+  ui.alert("Đã lưu cấu hình GitHub cho repo: " + repo + " (" + branch + ").");
 }
 
 function pushNewSubmissionsToGitHub() {
@@ -166,21 +212,21 @@ function pushNewSubmissionsToGitHub() {
   var token = props.getProperty("GITHUB_TOKEN") || "";
 
   if (!token) {
-    notify_("Chua co GITHUB_TOKEN. Hay vao menu OfflineJudge -> Cai dat GitHub Token & Repo.");
+    notify_("Chưa có GITHUB_TOKEN. Hãy vào menu OfflineJudge -> Cài đặt GitHub Token & Repo.");
     return;
   }
 
   var ss = getTargetSpreadsheet_(props);
   var sheet = findSubmissionSheet_(ss);
   if (!sheet) {
-    notify_("Chua tim thay sheet chua cau tra loi Form (co cot user_id / Ma hoc sinh).");
+    notify_("Chưa tìm thấy sheet chứa câu trả lời Form (có cột user_id / Mã học sinh).");
     return;
   }
 
   var lastRow = sheet.getLastRow();
   var lastSynced = parseInt(props.getProperty("LAST_SYNCED_ROW") || "1", 10);
   if (lastRow <= lastSynced) {
-    notify_("Khong co bai nop moi nao ke tu lan day truoc (dong " + lastSynced + ").");
+    notify_("Không có bài nộp mới nào kể từ lần đẩy trước (dòng " + lastSynced + ").");
     return;
   }
 
@@ -188,7 +234,7 @@ function pushNewSubmissionsToGitHub() {
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var colIdx = mapSheetHeaders_(headers);
   if (colIdx.user_id < 0 || colIdx.problem_id < 0 || colIdx.source_code < 0) {
-    notify_("Sheet thieu cot bat buoc (user_id, problem_id, source_code).");
+    notify_("Sheet thiếu cột bắt buộc (user_id, problem_id, source_code).");
     return;
   }
 
@@ -239,7 +285,7 @@ function pushNewSubmissionsToGitHub() {
 
   if (submissions.length === 0) {
     props.setProperty("LAST_SYNCED_ROW", String(lastRow));
-    notify_("Cac dong moi deu trong, khong co bai nop hop le de day.");
+    notify_("Các dòng mới đều trống, không có bài nộp hợp lệ để đẩy.");
     return;
   }
 
@@ -278,13 +324,13 @@ function pushNewSubmissionsToGitHub() {
 
   var code = resp.getResponseCode();
   if (code !== 200 && code !== 201) {
-    throw new Error("GitHub API loi (" + code + "): " + resp.getContentText());
+    throw new Error("GitHub API lỗi (" + code + "): " + resp.getContentText());
   }
 
   props.setProperty("LAST_SYNCED_ROW", String(lastRow));
   notify_(
-    "Da day " + submissions.length + " bai nop moi len " + repo + " (" + remotePath + ").\n" +
-    "GitHub Actions se cham xong sau khoang 20-40 giay."
+    "Đã đẩy " + submissions.length + " bài nộp mới lên " + repo + " (" + remotePath + ").\n" +
+    "GitHub Actions sẽ chấm xong sau khoảng 20-40 giây."
   );
 }
 
@@ -308,7 +354,7 @@ function pullLeaderboardToSheet() {
       muteHttpExceptions: true
     });
     if (resp.getResponseCode() !== 200) {
-      throw new Error("Khong doc duoc leaderboard.json (" + resp.getResponseCode() + "): " + resp.getContentText());
+      throw new Error("Không đọc được leaderboard.json (" + resp.getResponseCode() + "): " + resp.getContentText());
     }
     var meta = JSON.parse(resp.getContentText());
     var decodedBytes = Utilities.base64Decode(meta.content.replace(/\s/g, ""));
@@ -317,17 +363,17 @@ function pullLeaderboardToSheet() {
     var rawUrl = "https://raw.githubusercontent.com/" + repo + "/" + encodeURIComponent(branch) + "/results/leaderboard.json";
     var rawResp = UrlFetchApp.fetch(rawUrl, { muteHttpExceptions: true });
     if (rawResp.getResponseCode() !== 200) {
-      throw new Error("Khong doc duoc leaderboard.json (" + rawResp.getResponseCode() + "). Hay cai dat GITHUB_TOKEN neu la repo private.");
+      throw new Error("Không đọc được leaderboard.json (" + rawResp.getResponseCode() + "). Hãy cài đặt GITHUB_TOKEN nếu là repo private.");
     }
     lb = JSON.parse(rawResp.getContentText());
   }
 
   var ss = getTargetSpreadsheet_(props);
-  var sheet = ensureTab_(ss, "BangDiem");
+  var sheet = ensureTab_(ss, "Bảng điểm");
   sheet.clearContents();
 
   var problems = lb.problems || [];
-  var headers = ["Hang", "Ma thi sinh", "Ho va ten", "Lop/Nhom", "Tong diem", "Bai AC", "So lan nop", "Ti le AC (%)", "Thoi gian (ms)"];
+  var headers = ["Hạng", "Mã thí sinh", "Họ và tên", "Lớp / Nhóm", "Tổng điểm", "Bài AC", "Số lần nộp", "Tỉ lệ AC (%)", "Thời gian (ms)"];
   for (var p = 0; p < problems.length; p++) {
     headers.push(problems[p].problem_id);
   }
@@ -360,7 +406,7 @@ function pullLeaderboardToSheet() {
   sheet.setFrozenRows(1);
   sheet.autoResizeColumns(1, headers.length);
 
-  notify_("Da cap nhat bang diem (" + users.length + " thi sinh) vao tab BangDiem.");
+  notify_("Đã cập nhật bảng điểm (" + users.length + " thí sinh) vào tab Bảng điểm.");
 }
 
 function installAutoSyncTrigger() {
@@ -369,7 +415,7 @@ function installAutoSyncTrigger() {
     .timeBased()
     .everyMinutes(5)
     .create();
-  notify_("Da bat tu dong day bai nop moi len GitHub moi 5 phut.");
+  notify_("Đã bật tự động đẩy bài nộp mới lên GitHub mỗi 5 phút.");
 }
 
 function removeAutoSyncTrigger() {
@@ -384,8 +430,23 @@ function removeAutoSyncTrigger_(silent) {
     }
   }
   if (!silent) {
-    notify_("Da tat tu dong dong bo.");
+    notify_("Đã tắt tự động đồng bộ.");
   }
+}
+
+function writeGuideTab_(ss, formUrl, editUrl, sheetUrl, repo) {
+  var guide = ensureTab_(ss, "Hướng dẫn");
+  guide.clearContents();
+  guide.getRange(1, 1, 6, 2).setValues([
+    ["Thông tin hệ thống", "Giá trị"],
+    ["Link Google Form gửi cho thí sinh", formUrl],
+    ["Link chỉnh sửa Google Form (giáo viên)", editUrl],
+    ["Link Google Sheet tổng hợp", sheetUrl],
+    ["GitHub Repository chấm bài", repo],
+    ["Link xem bảng xếp hạng Web", "https://quannd09.github.io/OfflineJudge/"]
+  ]);
+  guide.getRange(1, 1, 1, 2).setFontWeight("bold").setBackground("#047857").setFontColor("#ffffff");
+  guide.autoResizeColumns(1, 2);
 }
 
 function getTargetSpreadsheet_(props) {
@@ -395,7 +456,7 @@ function getTargetSpreadsheet_(props) {
   } catch (e) {}
   var sheetId = props.getProperty("SHEET_ID");
   if (sheetId) return SpreadsheetApp.openById(sheetId);
-  throw new Error("Khong xac dinh duoc Google Sheet.");
+  throw new Error("Không xác định được Google Sheet.");
 }
 
 function ensureTab_(ss, title) {
@@ -405,10 +466,11 @@ function ensureTab_(ss, title) {
 }
 
 function findSubmissionSheet_(ss) {
+  var skipNames = ["BangDiem", "HuongDan", "Bảng điểm", "Hướng dẫn"];
   var sheets = ss.getSheets();
   for (var i = 0; i < sheets.length; i++) {
     var sh = sheets[i];
-    if (sh.getName() === "BangDiem" || sh.getName() === "HuongDan") continue;
+    if (skipNames.indexOf(sh.getName()) >= 0) continue;
     if (sh.getLastRow() < 1 || sh.getLastColumn() < 1) continue;
     var headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
     var map = mapSheetHeaders_(headers);

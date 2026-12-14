@@ -108,7 +108,7 @@
         fetch(subUrl, { cache: "no-store" }),
       ]);
       if (!lbResp.ok) {
-        throw new Error(`HTTP ${lbResp.status} khi tai ${lbUrl}`);
+        throw new Error(`HTTP ${lbResp.status} khi tải ${lbUrl}`);
       }
       state.leaderboard = await lbResp.json();
       state.submissions = subResp.ok ? await subResp.json() : [];
@@ -116,7 +116,7 @@
       renderAll();
     } catch (err) {
       els.leaderboardLoading.classList.add("hidden");
-      els.errorText.textContent = " " + (err && err.message ? err.message : "Khong doc duoc JSON ket qua.");
+      els.errorText.textContent = " " + (err && err.message ? err.message : "Không đọc được JSON kết quả.");
       els.errorBanner.classList.remove("hidden");
     }
   }
@@ -128,7 +128,7 @@
     const prevGroup = els.groupFilterSelect.value;
     const groups = Array.from(new Set(users.map((u) => u.group).filter(Boolean))).sort();
     clearNode(els.groupFilterSelect);
-    els.groupFilterSelect.appendChild(el("option", "", "Tat ca lop")).value = "ALL";
+    els.groupFilterSelect.appendChild(el("option", "", "Tất cả lớp")).value = "ALL";
     groups.forEach((g) => {
       const opt = el("option", "", g);
       opt.value = g;
@@ -140,7 +140,7 @@
 
     const prevProb = els.problemFilterSelect.value;
     clearNode(els.problemFilterSelect);
-    els.problemFilterSelect.appendChild(el("option", "", "Tat ca bai tap")).value = "ALL";
+    els.problemFilterSelect.appendChild(el("option", "", "Tất cả bài tập")).value = "ALL";
     problems.forEach((p) => {
       const opt = el("option", "", `${p.problem_id} - ${p.title}`);
       opt.value = p.problem_id;
@@ -157,7 +157,7 @@
     els.kpiSubmissions.textContent = ov.total_submissions !== undefined ? String(ov.total_submissions) : "0";
     els.kpiAcRate.textContent = ov.overall_ac_rate !== undefined ? `${ov.overall_ac_rate}%` : "0%";
     els.kpiProblems.textContent = ov.total_problems !== undefined ? String(ov.total_problems) : "0";
-    els.generatedAtText.textContent = ov.generated_at ? `Cap nhat: ${formatDate(ov.generated_at)}` : "Chua co du lieu";
+    els.generatedAtText.textContent = ov.generated_at ? `Cập nhật: ${formatDate(ov.generated_at)}` : "Chưa có dữ liệu";
   }
 
   function renderLeaderboard() {
@@ -202,13 +202,13 @@
     clearNode(els.leaderboardHead);
     const headRow = el("tr");
     [
-      { label: "Hang", cls: "" },
-      { label: "Thi sinh", cls: "" },
-      { label: "Lop", cls: "" },
-      { label: "Tong diem", cls: "num" },
-      { label: "Bai AC", cls: "num" },
-      { label: "Ti le AC", cls: "num" },
-      { label: "Thoi gian (ms)", cls: "num" },
+      { label: "Hạng", cls: "" },
+      { label: "Thí sinh", cls: "" },
+      { label: "Lớp", cls: "" },
+      { label: "Tổng điểm", cls: "num" },
+      { label: "Bài AC", cls: "num" },
+      { label: "Tỉ lệ AC", cls: "num" },
+      { label: "Thời gian (ms)", cls: "num" },
     ].forEach((col) => {
       headRow.appendChild(el("th", col.cls, col.label));
     });
@@ -237,7 +237,7 @@
 
       tr.appendChild(el("td", "", u.group || "-"));
       tr.appendChild(el("td", "num", `${u.total_score} / ${u.max_possible_score}`));
-      tr.appendChild(el("td", "num", `${u.solved_count} (${u.total_submissions} nop)`));
+      tr.appendChild(el("td", "num", `${u.solved_count} (${u.total_submissions} nộp)`));
       tr.appendChild(el("td", "num", `${u.ac_rate}%`));
       tr.appendChild(el("td", "num", u.total_best_time_ms.toFixed(1)));
 
@@ -319,17 +319,17 @@
 
   function openUserModal(user) {
     els.modalTitle.textContent = `${user.full_name || user.user_id} (${user.user_id})`;
-    els.modalSubtitle.textContent = `Hang #${user.rank} | Lop: ${user.group || "-"} | Tong diem: ${user.total_score}/${user.max_possible_score}`;
+    els.modalSubtitle.textContent = `Hạng #${user.rank} | Lớp: ${user.group || "-"} | Tổng điểm: ${user.total_score}/${user.max_possible_score}`;
     clearNode(els.modalBody);
 
     const userSubs = (state.submissions || []).filter((s) => s.user_id === user.user_id);
     if (userSubs.length === 0) {
-      els.modalBody.appendChild(el("p", "muted-text", "Khong tim thay chi tiet bai nop."));
+      els.modalBody.appendChild(el("p", "muted-text", "Không tìm thấy chi tiết bài nộp."));
     } else {
       const table = el("table", "data-table");
       const thead = el("thead");
       const hr = el("tr");
-      ["Ma nop", "Bai tap", "Ngon ngu", "Ket qua", "Diem", "Test", "Thoi gian"].forEach((h) =>
+      ["Mã nộp", "Bài tập", "Ngôn ngữ", "Kết quả", "Điểm", "Test", "Thời gian"].forEach((h) =>
         hr.appendChild(el("th", "", h))
       );
       thead.appendChild(hr);
@@ -359,11 +359,11 @@
 
   function openSubmissionModal(sub) {
     els.modalTitle.textContent = `${sub.submission_id} - ${sub.problem_id}`;
-    els.modalSubtitle.textContent = `${sub.full_name || sub.user_id} (${sub.user_id}) | ${sub.language} | ${sub.verdict} | ${sub.score}/${sub.max_score} diem`;
+    els.modalSubtitle.textContent = `${sub.full_name || sub.user_id} (${sub.user_id}) | ${sub.language} | ${sub.verdict} | ${sub.score}/${sub.max_score} điểm`;
     clearNode(els.modalBody);
 
     if (sub.compile_output) {
-      els.modalBody.appendChild(el("strong", "", "Thong bao bien dich / he thong:"));
+      els.modalBody.appendChild(el("strong", "", "Thông báo biên dịch / hệ thống:"));
       els.modalBody.appendChild(el("pre", "code-block", sub.compile_output));
     }
 
@@ -372,7 +372,7 @@
       const table = el("table", "data-table");
       const thead = el("thead");
       const hr = el("tr");
-      ["Test", "Ket qua", "Diem", "Thoi gian", "Chi tiet"].forEach((h) =>
+      ["Test", "Kết quả", "Điểm", "Thời gian", "Chi tiết"].forEach((h) =>
         hr.appendChild(el("th", "", h))
       );
       thead.appendChild(hr);
@@ -430,7 +430,7 @@
         }
         resolve(btoa(binary));
       };
-      reader.onerror = () => reject(reader.error || new Error("Khong doc duoc file."));
+      reader.onerror = () => reject(reader.error || new Error("Không đọc được file."));
       reader.readAsArrayBuffer(file);
     });
   }
@@ -442,7 +442,7 @@
 
     els.uploadSubmitBtn.disabled = true;
     els.uploadStatus.classList.remove("hidden", "error");
-    els.uploadStatus.textContent = "Dang tai len va cham bai...";
+    els.uploadStatus.textContent = "Đang tải lên và chấm bài...";
 
     try {
       const b64 = await fileToBase64(file);
@@ -459,12 +459,12 @@
         throw new Error(result.error || `HTTP ${resp.status}`);
       }
       els.uploadStatus.textContent =
-        `Da cham xong dot '${result.batch_file}': ${result.newly_graded} bai moi, tong ${result.total_submissions} bai nop.`;
+        `Đã chấm xong đợt '${result.batch_file}': ${result.newly_graded} bài mới, tổng ${result.total_submissions} bài nộp.`;
       els.excelFileInput.value = "";
       await fetchData();
     } catch (err) {
       els.uploadStatus.classList.add("error");
-      els.uploadStatus.textContent = `Loi cham bai: ${err.message}`;
+      els.uploadStatus.textContent = `Lỗi chấm bài: ${err.message}`;
     } finally {
       els.uploadSubmitBtn.disabled = false;
     }
