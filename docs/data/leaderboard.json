@@ -6,12 +6,12 @@
     "overall_ac_rate": 80.0,
     "total_problems": 3,
     "max_possible_score": 300.0,
-    "generated_at": "2026-12-14T13:28:17Z"
+    "generated_at": "2026-12-14T13:36:34Z"
   },
   "problems": [
     {
       "problem_id": "APLUSB",
-      "title": "Tong hai so nguyen (A + B)",
+      "title": "Tổng hai số nguyên (A + B)",
       "max_score": 100.0,
       "scoring_mode": "ioi",
       "checker": "token",
@@ -25,7 +25,7 @@
     },
     {
       "problem_id": "ARRAY_SUM",
-      "title": "Tong va gia tri lon nhat mang",
+      "title": "Tổng và giá trị lớn nhất mảng",
       "max_score": 100.0,
       "scoring_mode": "ioi",
       "checker": "token",
@@ -39,7 +39,7 @@
     },
     {
       "problem_id": "FLOAT_AVG",
-      "title": "Trung binh cong so thuc",
+      "title": "Trung bình cộng số thực",
       "max_score": 100.0,
       "scoring_mode": "ioi",
       "checker": "float",
