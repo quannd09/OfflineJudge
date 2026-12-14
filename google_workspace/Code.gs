@@ -91,15 +91,13 @@ function createSubmissionFormAndSheet() {
   props.setProperty("FORM_URL", formUrl);
   props.setProperty("FORM_EDIT_URL", editUrl);
   props.setProperty("SHEET_ID", ss.getId());
-  if (!props.getProperty("GITHUB_REPO")) {
-    props.setProperty("GITHUB_REPO", DEFAULT_REPO);
-  }
+  var activeRepo = getValidRepo_(props);
   if (!props.getProperty("GITHUB_BRANCH")) {
     props.setProperty("GITHUB_BRANCH", DEFAULT_BRANCH);
   }
 
   ensureTab_(ss, "Bảng điểm");
-  writeGuideTab_(ss, formUrl, editUrl, sheetUrl, props.getProperty("GITHUB_REPO"));
+  writeGuideTab_(ss, formUrl, editUrl, sheetUrl, activeRepo);
 
   Logger.log("Link Google Form (gửi cho thí sinh): " + formUrl);
   Logger.log("Link Google Sheet: " + sheetUrl);
@@ -164,7 +162,7 @@ function updateExistingFormToVietnamese() {
   var currentEditUrl = form.getEditUrl();
   props.setProperty("FORM_URL", formUrl);
   props.setProperty("FORM_EDIT_URL", currentEditUrl);
-  writeGuideTab_(ss, formUrl, currentEditUrl, ss.getUrl(), props.getProperty("GITHUB_REPO") || DEFAULT_REPO);
+  writeGuideTab_(ss, formUrl, currentEditUrl, ss.getUrl(), getValidRepo_(props));
 
   notify_(
     "Đã cập nhật toàn bộ tiêu đề và hướng dẫn trên Google Form cũ sang tiếng Việt có dấu!\n\n" +
@@ -175,7 +173,7 @@ function updateExistingFormToVietnamese() {
 function configureGitHubToken() {
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
-  var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
+  var repo = getValidRepo_(props);
   var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
 
   var tokenResp = ui.prompt(
@@ -216,14 +214,19 @@ function configureGitHubSettings() {
 function configureGitHubRepo() {
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
+  var currentRepo = getValidRepo_(props);
 
   var repoResp = ui.prompt(
     "Cấu hình GitHub Repo",
-    "Nhập owner/repo (mặc định: " + (props.getProperty("GITHUB_REPO") || DEFAULT_REPO) + "):",
+    "Nhập đúng dạng owner/repo (mặc định: " + currentRepo + "):",
     ui.ButtonSet.OK_CANCEL
   );
   if (repoResp.getSelectedButton() !== ui.Button.OK) return;
-  var repo = (repoResp.getResponseText() || props.getProperty("GITHUB_REPO") || DEFAULT_REPO).trim();
+  var repo = (repoResp.getResponseText() || currentRepo).trim();
+  if (!isValidRepoSlug_(repo)) {
+    ui.alert("Tên repo không hợp lệ (" + repo + "). Phải có dạng owner/repo, ví dụ: " + DEFAULT_REPO);
+    return;
+  }
 
   var branchResp = ui.prompt(
     "Cấu hình Nhánh Git",
@@ -240,7 +243,7 @@ function configureGitHubRepo() {
 
 function checkGitHubConnection() {
   var props = PropertiesService.getScriptProperties();
-  var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
+  var repo = getValidRepo_(props);
   var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
   var token = getGitHubToken_(props);
 
@@ -273,7 +276,7 @@ function checkGitHubConnection() {
 
 function pushNewSubmissionsToGitHub() {
   var props = PropertiesService.getScriptProperties();
-  var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
+  var repo = getValidRepo_(props);
   var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
   var token = getGitHubToken_(props);
 
@@ -405,7 +408,7 @@ function pushNewSubmissionsToGitHub() {
 
 function pullLeaderboardToSheet() {
   var props = PropertiesService.getScriptProperties();
-  var repo = props.getProperty("GITHUB_REPO") || DEFAULT_REPO;
+  var repo = getValidRepo_(props);
   var branch = props.getProperty("GITHUB_BRANCH") || DEFAULT_BRANCH;
   var token = getGitHubToken_(props);
 
@@ -501,6 +504,22 @@ function removeAutoSyncTrigger_(silent) {
   if (!silent) {
     notify_("Đã tắt tự động đồng bộ.");
   }
+}
+
+function isValidRepoSlug_(repo) {
+  if (!repo) return false;
+  var s = String(repo).trim();
+  if (s.indexOf("github_pat_") === 0 || s.indexOf("ghp_") === 0) return false;
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(s);
+}
+
+function getValidRepo_(props) {
+  var raw = (props.getProperty("GITHUB_REPO") || "").trim();
+  if (isValidRepoSlug_(raw)) {
+    return raw;
+  }
+  props.setProperty("GITHUB_REPO", DEFAULT_REPO);
+  return DEFAULT_REPO;
 }
 
 function getGitHubToken_(props) {
