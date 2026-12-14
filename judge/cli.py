@@ -20,7 +20,7 @@ from .github_client import (
 )
 from .security import sanitize_identifier
 from .server import run_server
-from .storage import collect_inbox_excels, grade_sources
+from .storage import collect_inbox_batches, collect_inbox_excels, grade_sources
 
 
 def _print_leaderboard(leaderboard: dict) -> None:
@@ -67,10 +67,10 @@ def _cmd_grade(args: argparse.Namespace) -> int:
     if args.excel:
         excel_files = [Path(p) for p in args.excel]
     else:
-        excel_files = collect_inbox_excels(Path(args.inbox))
+        excel_files = collect_inbox_batches(Path(args.inbox))
 
     if not excel_files:
-        print("No .xlsx files found to grade.")
+        print("No submission batch files (.xlsx/.json/.csv) found to grade.")
         return 0
 
     summary = grade_sources(

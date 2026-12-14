@@ -21,13 +21,15 @@ from judge.excel_io import (
     create_submission_template,
     export_summary_excel,
     package_excel_for_upload,
+    parse_csv_submissions,
     parse_excel_submissions,
+    parse_json_submissions,
 )
 from judge.github_client import upload_excel_to_github
 from judge.models import SubmissionInput
 from judge.security import safe_resolve_under, sanitize_excel_cell, sanitize_identifier
 from judge.server import create_http_server
-from judge.storage import grade_sources
+from judge.storage import collect_inbox_batches, grade_sources
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS_DIR = PROJECT_ROOT / "problems"
@@ -374,6 +376,95 @@ class TestExcelPackagingAggregationAndServer(unittest.TestCase):
             finally:
                 server.shutdown()
                 server.server_close()
+
+    def test_json_and_csv_batch_and_google_form_headers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            inbox = base / "inbox"
+            inbox.mkdir()
+
+            # 1. Google Apps Script JSON payload
+            json_path = inbox / "gsheet_01.json"
+            json_path.write_text(
+                json.dumps(
+                    {
+                        "batch_name": "gsheet_01.json",
+                        "submissions": [
+                            {
+                                "submission_id": "GS-2-AABBCCDD",
+                                "user_id": "hs101",
+                                "full_name": "Tran An",
+                                "group": "10A",
+                                "problem_id": "APLUSB",
+                                "language": "py",
+                                "source_code": "a,b=map(int,input().split())\nprint(a+b)\n",
+                                "submitted_at": "2026-12-14 20:00:00",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            # 2. Google Sheets CSV export with Google Form Vietnamese headers
+            csv_path = inbox / "form_export.csv"
+            csv_path.write_text(
+                "\ufeff"
+                "Dấu thời gian,Mã học sinh (user_id),Họ và tên (full_name),Lớp / Nhóm (group),Mã bài tập (problem_id),Ngôn ngữ (language),Mã nguồn (source_code)\n"
+                '2026-12-14 20:05:00,hs102,"Le Binh",10B,ARRAY_SUM,py,"import sys\nd=list(map(int,sys.stdin.read().split()))\na=d[1:1+d[0]]\nprint(sum(a),max(a))"\n',
+                encoding="utf-8",
+            )
+
+            # 3. Excel exported from Google Sheets with Form headers
+            wb = openpyxl.Workbook()
+            ws = wb.active
+            ws.append(
+                [
+                    "Dấu thời gian",
+                    "Mã học sinh (user_id)",
+                    "Họ và tên (full_name)",
+                    "Lớp / Nhóm (group)",
+                    "Mã bài tập (problem_id)",
+                    "Ngôn ngữ (language)",
+                    "Mã nguồn (source_code)",
+                ]
+            )
+            ws.append(
+                [
+                    "2026-12-14 20:06:00",
+                    "hs103",
+                    "Pham Chi",
+                    "10C",
+                    "FLOAT_AVG",
+                    "py",
+                    "import sys\nd=list(map(float,sys.stdin.read().split()))\nn=int(d[0])\nprint(sum(d[1:1+n])/n)\n",
+                ]
+            )
+            xlsx_path = inbox / "form_export.xlsx"
+            wb.save(xlsx_path)
+
+            parsed_json = parse_json_submissions(json_path)
+            self.assertEqual(len(parsed_json), 1)
+            self.assertEqual(parsed_json[0].submission_id, "GS-2-AABBCCDD")
+
+            parsed_csv = parse_csv_submissions(csv_path)
+            self.assertEqual(len(parsed_csv), 1)
+            self.assertEqual(parsed_csv[0].user_id, "hs102")
+            self.assertEqual(parsed_csv[0].problem_id, "ARRAY_SUM")
+
+            batches = collect_inbox_batches(inbox)
+            self.assertEqual(len(batches), 3)
+
+            results_dir = base / "results"
+            summary = grade_sources(
+                excel_files=batches,
+                problems_dir=PROBLEMS_DIR,
+                results_dir=results_dir,
+            )
+            self.assertEqual(summary["newly_graded"], 3)
+            self.assertEqual(summary["leaderboard"]["overview"]["total_users"], 3)
+            for u in summary["leaderboard"]["users"]:
+                self.assertEqual(u["total_score"], 100.0)
 
 
 if __name__ == "__main__":

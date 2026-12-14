@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import json
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -45,6 +47,7 @@ HEADER_ALIASES = {
         "thoi_gian",
         "thoi_gian_nop",
         "ngay_nop",
+        "dau_thoi_gian",
     },
 }
 
@@ -86,7 +89,14 @@ def _map_columns(header_row: tuple[Any, ...]) -> dict[str, int]:
         if not norm:
             continue
         for canonical, aliases in HEADER_ALIASES.items():
-            if norm in aliases and canonical not in col_map:
+            if canonical in col_map:
+                continue
+            if (
+                norm in aliases
+                or norm == canonical
+                or norm.endswith(f"_{canonical}")
+                or norm.startswith(f"{canonical}_")
+            ):
                 col_map[canonical] = idx
                 break
     return col_map
@@ -114,6 +124,146 @@ def _select_submission_sheet(wb: openpyxl.Workbook):
     return wb.active
 
 
+def _build_submission_input(
+    *,
+    row_num: int,
+    raw_sub_id: str,
+    raw_user: str,
+    full_name: str,
+    group: str,
+    raw_prob: str,
+    raw_lang: str,
+    source_code: str,
+    source_path: str,
+    submitted_at: str,
+    batch: str,
+    resolved_code_root: Path,
+    seen_ids: set[str],
+    now_iso: str,
+) -> SubmissionInput:
+    """Validate fields, resolve optional source_path, and build a normalized SubmissionInput."""
+    validation_errors: list[str] = []
+    try:
+        user_id = sanitize_identifier(raw_user, "user_id")
+    except ValueError as exc:
+        user_id = raw_user or f"invalid_row_{row_num}"
+        validation_errors.append(f"Row {row_num}: {exc}")
+
+    try:
+        problem_id = sanitize_identifier(raw_prob, "problem_id")
+    except ValueError as exc:
+        problem_id = raw_prob or "UNKNOWN"
+        validation_errors.append(f"Row {row_num}: {exc}")
+
+    norm_code = (source_code or "").replace("\r\n", "\n").replace("\r", "\n")
+    if not norm_code and source_path:
+        try:
+            resolved = safe_resolve_under(resolved_code_root, source_path)
+            if not resolved.exists() or not resolved.is_file():
+                validation_errors.append(
+                    f"Row {row_num}: source_path not found: {source_path}"
+                )
+            else:
+                raw_bytes = resolved.read_bytes()
+                if len(raw_bytes) > MAX_SOURCE_BYTES:
+                    validation_errors.append(
+                        f"Row {row_num}: source_path exceeds {MAX_SOURCE_BYTES} bytes"
+                    )
+                else:
+                    norm_code = (
+                        raw_bytes.decode("utf-8", errors="replace")
+                        .replace("\r\n", "\n")
+                        .replace("\r", "\n")
+                    )
+                    if not raw_lang:
+                        raw_lang = EXT_TO_LANG.get(resolved.suffix.lower(), "")
+        except ValueError as exc:
+            validation_errors.append(f"Row {row_num}: {exc}")
+
+    if not raw_lang and source_path:
+        raw_lang = EXT_TO_LANG.get(Path(source_path).suffix.lower(), "")
+    language = normalize_language(raw_lang)
+
+    digest_input = f"{user_id}|{problem_id}|{language}|{norm_code}"
+    content_hash = hashlib.sha256(digest_input.encode("utf-8")).hexdigest()[:16]
+
+    if raw_sub_id:
+        try:
+            submission_id = sanitize_identifier(raw_sub_id, "submission_id")
+        except ValueError as exc:
+            submission_id = f"SUB-ROW{row_num}"
+            validation_errors.append(f"Row {row_num}: {exc}")
+    else:
+        base_id = f"SUB-{content_hash[:12].upper()}"
+        submission_id = base_id
+        suffix = 2
+        while submission_id in seen_ids:
+            submission_id = f"{base_id}-{suffix}"
+            suffix += 1
+
+    seen_ids.add(submission_id)
+    return SubmissionInput(
+        submission_id=submission_id,
+        user_id=user_id,
+        full_name=full_name or raw_user,
+        group=group,
+        problem_id=problem_id,
+        language=language,
+        source_code=norm_code,
+        source_path=source_path,
+        submitted_at=submitted_at or now_iso,
+        batch_name=batch,
+        content_hash=content_hash,
+        validation_error="; ".join(validation_errors),
+    )
+
+
+def _parse_tabular_rows(
+    header_row: tuple[Any, ...],
+    rows_iter,
+    source_label: str,
+    resolved_code_root: Path,
+    batch: str,
+) -> list[SubmissionInput]:
+    col_map = _map_columns(header_row)
+    required_cols = ("user_id", "problem_id")
+    missing = [c for c in required_cols if c not in col_map]
+    if missing:
+        raise ValueError(
+            f"Missing required columns in {source_label}: {', '.join(missing)}"
+        )
+
+    submissions: list[SubmissionInput] = []
+    seen_ids: set[str] = set()
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    for row_num, row in enumerate(rows_iter, start=2):
+        if row is None or all(v is None or str(v).strip() == "" for v in row):
+            continue
+        raw_user = _cell_str(row, col_map.get("user_id"))
+        if raw_user.startswith("#"):
+            continue
+        submissions.append(
+            _build_submission_input(
+                row_num=row_num,
+                raw_sub_id=_cell_str(row, col_map.get("submission_id")),
+                raw_user=raw_user,
+                full_name=_cell_str(row, col_map.get("full_name")),
+                group=_cell_str(row, col_map.get("group")),
+                raw_prob=_cell_str(row, col_map.get("problem_id")),
+                raw_lang=_cell_str(row, col_map.get("language")),
+                source_code=_cell_code_str(row, col_map.get("source_code")),
+                source_path=_cell_str(row, col_map.get("source_path")),
+                submitted_at=_cell_str(row, col_map.get("submitted_at")),
+                batch=batch,
+                resolved_code_root=resolved_code_root,
+                seen_ids=seen_ids,
+                now_iso=now_iso,
+            )
+        )
+    return submissions
+
+
 def parse_excel_submissions(
     excel_path: Path,
     code_root: Optional[Path] = None,
@@ -134,115 +284,107 @@ def parse_excel_submissions(
             header_row = next(rows_iter)
         except StopIteration:
             return []
-
-        col_map = _map_columns(header_row)
-        required_cols = ("user_id", "problem_id")
-        missing = [c for c in required_cols if c not in col_map]
-        if missing:
-            raise ValueError(
-                f"Missing required columns in {excel_path.name}: {', '.join(missing)}"
-            )
-
-        submissions: list[SubmissionInput] = []
-        seen_ids: set[str] = set()
-        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        for row_num, row in enumerate(rows_iter, start=2):
-            if row is None or all(v is None or str(v).strip() == "" for v in row):
-                continue
-
-            raw_user = _cell_str(row, col_map.get("user_id"))
-            if raw_user.startswith("#"):
-                continue
-
-            raw_sub_id = _cell_str(row, col_map.get("submission_id"))
-            full_name = _cell_str(row, col_map.get("full_name")) or raw_user
-            group = _cell_str(row, col_map.get("group"))
-            raw_prob = _cell_str(row, col_map.get("problem_id"))
-            raw_lang = _cell_str(row, col_map.get("language"))
-            source_code = _cell_code_str(row, col_map.get("source_code"))
-            source_path = _cell_str(row, col_map.get("source_path"))
-            submitted_at = _cell_str(row, col_map.get("submitted_at")) or now_iso
-
-            validation_errors: list[str] = []
-            try:
-                user_id = sanitize_identifier(raw_user, "user_id")
-            except ValueError as exc:
-                user_id = raw_user or f"invalid_row_{row_num}"
-                validation_errors.append(f"Row {row_num}: {exc}")
-
-            try:
-                problem_id = sanitize_identifier(raw_prob, "problem_id")
-            except ValueError as exc:
-                problem_id = raw_prob or "UNKNOWN"
-                validation_errors.append(f"Row {row_num}: {exc}")
-
-            if not source_code and source_path:
-                try:
-                    resolved = safe_resolve_under(resolved_code_root, source_path)
-                    if not resolved.exists() or not resolved.is_file():
-                        validation_errors.append(
-                            f"Row {row_num}: source_path not found: {source_path}"
-                        )
-                    else:
-                        raw_bytes = resolved.read_bytes()
-                        if len(raw_bytes) > MAX_SOURCE_BYTES:
-                            validation_errors.append(
-                                f"Row {row_num}: source_path exceeds {MAX_SOURCE_BYTES} bytes"
-                            )
-                        else:
-                            source_code = (
-                                raw_bytes.decode("utf-8", errors="replace")
-                                .replace("\r\n", "\n")
-                                .replace("\r", "\n")
-                            )
-                            if not raw_lang:
-                                raw_lang = EXT_TO_LANG.get(resolved.suffix.lower(), "")
-                except ValueError as exc:
-                    validation_errors.append(f"Row {row_num}: {exc}")
-
-            if not raw_lang and source_path:
-                raw_lang = EXT_TO_LANG.get(Path(source_path).suffix.lower(), "")
-            language = normalize_language(raw_lang)
-
-            digest_input = f"{user_id}|{problem_id}|{language}|{source_code}"
-            content_hash = hashlib.sha256(digest_input.encode("utf-8")).hexdigest()[:16]
-
-            if raw_sub_id:
-                try:
-                    submission_id = sanitize_identifier(raw_sub_id, "submission_id")
-                except ValueError as exc:
-                    submission_id = f"SUB-ROW{row_num}"
-                    validation_errors.append(f"Row {row_num}: {exc}")
-            else:
-                base_id = f"SUB-{content_hash[:12].upper()}"
-                submission_id = base_id
-                suffix = 2
-                while submission_id in seen_ids:
-                    submission_id = f"{base_id}-{suffix}"
-                    suffix += 1
-
-            seen_ids.add(submission_id)
-            submissions.append(
-                SubmissionInput(
-                    submission_id=submission_id,
-                    user_id=user_id,
-                    full_name=full_name,
-                    group=group,
-                    problem_id=problem_id,
-                    language=language,
-                    source_code=source_code,
-                    source_path=source_path,
-                    submitted_at=submitted_at,
-                    batch_name=batch,
-                    content_hash=content_hash,
-                    validation_error="; ".join(validation_errors),
-                )
-            )
+        return _parse_tabular_rows(
+            header_row=header_row,
+            rows_iter=rows_iter,
+            source_label=excel_path.name,
+            resolved_code_root=resolved_code_root,
+            batch=batch,
+        )
     finally:
         wb.close()
 
+
+def parse_csv_submissions(
+    csv_path: Path,
+    code_root: Optional[Path] = None,
+    batch_name: Optional[str] = None,
+) -> list[SubmissionInput]:
+    """Read and validate submissions from a UTF-8 CSV file (e.g. Google Sheets export)."""
+    if not csv_path.exists():
+        raise FileNotFoundError(f"CSV file not found: {csv_path}")
+
+    resolved_code_root = (code_root or csv_path.parent).resolve()
+    batch = batch_name or csv_path.name
+
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh)
+        try:
+            header_row = tuple(next(reader))
+        except StopIteration:
+            return []
+        return _parse_tabular_rows(
+            header_row=header_row,
+            rows_iter=(tuple(r) for r in reader),
+            source_label=csv_path.name,
+            resolved_code_root=resolved_code_root,
+            batch=batch,
+        )
+
+
+def parse_json_submissions(
+    json_path: Path,
+    code_root: Optional[Path] = None,
+    batch_name: Optional[str] = None,
+) -> list[SubmissionInput]:
+    """Read and validate submissions from a JSON batch file (e.g. Google Apps Script push)."""
+    if not json_path.exists():
+        raise FileNotFoundError(f"JSON file not found: {json_path}")
+
+    resolved_code_root = (code_root or json_path.parent).resolve()
+    raw = json.loads(json_path.read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        items = raw.get("submissions") or []
+        batch = batch_name or str(raw.get("batch_name") or json_path.name)
+    elif isinstance(raw, list):
+        items = raw
+        batch = batch_name or json_path.name
+    else:
+        raise ValueError(f"Unsupported JSON batch structure in {json_path.name}")
+
+    submissions: list[SubmissionInput] = []
+    seen_ids: set[str] = set()
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    for idx, item in enumerate(items, start=1):
+        if not isinstance(item, dict):
+            continue
+        raw_user = str(item.get("user_id") or "").strip()
+        if raw_user.startswith("#"):
+            continue
+        submissions.append(
+            _build_submission_input(
+                row_num=idx,
+                raw_sub_id=str(item.get("submission_id") or "").strip(),
+                raw_user=raw_user,
+                full_name=str(item.get("full_name") or "").strip(),
+                group=str(item.get("group") or "").strip(),
+                raw_prob=str(item.get("problem_id") or "").strip(),
+                raw_lang=str(item.get("language") or "").strip(),
+                source_code=str(item.get("source_code") or ""),
+                source_path=str(item.get("source_path") or "").strip(),
+                submitted_at=str(item.get("submitted_at") or "").strip(),
+                batch=batch,
+                resolved_code_root=resolved_code_root,
+                seen_ids=seen_ids,
+                now_iso=now_iso,
+            )
+        )
     return submissions
+
+
+def parse_submission_batch(
+    batch_path: Path,
+    code_root: Optional[Path] = None,
+    batch_name: Optional[str] = None,
+) -> list[SubmissionInput]:
+    """Dispatch submission batch parsing by file extension (.xlsx, .csv, .json)."""
+    ext = batch_path.suffix.lower()
+    if ext == ".json":
+        return parse_json_submissions(batch_path, code_root=code_root, batch_name=batch_name)
+    if ext == ".csv":
+        return parse_csv_submissions(batch_path, code_root=code_root, batch_name=batch_name)
+    return parse_excel_submissions(batch_path, code_root=code_root, batch_name=batch_name)
 
 
 def _style_header_row(ws, num_cols: int) -> None:

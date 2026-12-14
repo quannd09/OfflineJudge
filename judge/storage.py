@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from .aggregator import aggregate_results
 from .engine import grade_submission, load_problems
-from .excel_io import export_summary_excel, parse_excel_submissions
+from .excel_io import export_summary_excel, parse_submission_batch
 
 
 def load_existing_submissions(results_dir: Path) -> dict[str, dict[str, Any]]:
@@ -57,16 +57,28 @@ def save_all_outputs(
         shutil.copy2(summary_xlsx_path, docs_data_dir / "summary_by_user.xlsx")
 
 
+def collect_inbox_batches(inbox_dir: Path) -> list[Path]:
+    """Return sorted list of .xlsx, .json, and .csv files under inbox_dir."""
+    if not inbox_dir.exists():
+        return []
+    supported = {".xlsx", ".json", ".csv"}
+    files = [
+        p
+        for p in sorted(inbox_dir.rglob("*"))
+        if p.is_file() and p.suffix.lower() in supported and not p.name.startswith("~$")
+    ]
+    return files
+
+
 def collect_inbox_excels(inbox_dir: Path) -> list[Path]:
     """Return sorted list of .xlsx files under inbox_dir, ignoring Excel temp lock files."""
     if not inbox_dir.exists():
         return []
-    files = [
+    return [
         p
         for p in sorted(inbox_dir.rglob("*.xlsx"))
         if p.is_file() and not p.name.startswith("~$")
     ]
-    return files
 
 
 def grade_sources(
@@ -77,14 +89,14 @@ def grade_sources(
     regrade: bool = False,
     code_root: Optional[Path] = None,
 ) -> dict[str, Any]:
-    """Parse Excel files, grade ungraded/changed submissions, aggregate, and persist outputs."""
+    """Parse batch files (.xlsx/.csv/.json), grade ungraded/changed submissions, and persist outputs."""
     problems = load_problems(problems_dir)
     existing: dict[str, dict[str, Any]] = {} if regrade else load_existing_submissions(results_dir)
 
     parsed_submissions = []
-    for xlsx_path in excel_files:
+    for batch_path in excel_files:
         parsed_submissions.extend(
-            parse_excel_submissions(xlsx_path, code_root=code_root)
+            parse_submission_batch(batch_path, code_root=code_root)
         )
 
     newly_graded = 0

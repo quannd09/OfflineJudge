@@ -4,7 +4,11 @@ on:
   push:
     paths:
       - "inbox/**/*.xlsx"
+      - "inbox/**/*.json"
+      - "inbox/**/*.csv"
       - "problems/**"
+      - "docs/**"
+      - ".github/workflows/judge.yml"
   workflow_dispatch:
     inputs:
       regrade:
@@ -24,7 +28,7 @@ jobs:
     permissions: {}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -46,7 +50,7 @@ jobs:
           fi
 
       - name: Upload graded artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: judge-outputs
           path: |
@@ -66,12 +70,12 @@ jobs:
       contents: write
     steps:
       - name: Checkout latest branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Download graded artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: judge-outputs
 
@@ -96,8 +100,8 @@ jobs:
     name: Deploy Scoreboard to GitHub Pages
     needs: publish
     runs-on: ubuntu-latest
-    continue-on-error: true
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -105,16 +109,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout published branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload docs artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
