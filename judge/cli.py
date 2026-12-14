@@ -145,17 +145,18 @@ def _cmd_submit(args: argparse.Namespace) -> int:
             return 0
 
         if mode == "git":
+            git_bin = shutil.which("git") or "git"
             inbox_dir = Path(args.inbox)
             inbox_dir.mkdir(parents=True, exist_ok=True)
             ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
             dest = inbox_dir / f"{ts}_{safe_stem}.xlsx"
             shutil.copy2(packaged_path, dest)
-            subprocess.run(["git", "add", str(dest)], check=True)
+            subprocess.run([git_bin, "add", str(dest)], check=True)
             subprocess.run(
-                ["git", "commit", "-m", f"chore(inbox): submit {dest.name}"],
+                [git_bin, "commit", "-m", f"chore(inbox): submit {dest.name}"],
                 check=True,
             )
-            subprocess.run(["git", "push", "origin", args.branch], check=True)
+            subprocess.run([git_bin, "push", "origin", args.branch], check=True)
             print(f"Pushed {dest} to origin/{args.branch}.")
             return 0
 
