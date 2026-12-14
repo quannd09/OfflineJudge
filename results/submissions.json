@@ -1,0 +1,416 @@
+[
+  {
+    "submission_id": "SUB-007",
+    "user_id": "hs003",
+    "full_name": "Le Hoang Nam",
+    "group": "11A2",
+    "problem_id": "FLOAT_AVG",
+    "language": "cpp",
+    "verdict": "CE",
+    "score": 0.0,
+    "max_score": 100.0,
+    "passed_tests": 0,
+    "total_tests": 4,
+    "max_time_ms": 0.0,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:30:00",
+    "graded_at": "2026-12-14T13:03:26Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "C:\\Users\\Admin\\AppData\\Local\\Temp\\oj_work_bku3f2je\\main.cpp: In function 'int main()':\nC:\\Users\\Admin\\AppData\\Local\\Temp\\oj_work_bku3f2je\\main.cpp:2:27: error: 'missing_var' was not declared in this scope\n    2 | int main() { std::cout << missing_var; return 0; }\n      |                           ^~~~~~~~~~~\n",
+    "content_hash": "2ed5deb03aad94e1",
+    "testcases": []
+  },
+  {
+    "submission_id": "SUB-005",
+    "user_id": "hs002",
+    "full_name": "Tran Gia Bao",
+    "group": "11A1",
+    "problem_id": "ARRAY_SUM",
+    "language": "cpp",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 5,
+    "total_tests": 5,
+    "max_time_ms": 112.48,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:25:00",
+    "graded_at": "2026-12-14T13:03:25Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "",
+    "content_hash": "6189e97ff226ad13",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 112.48,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 13.29,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 8.14,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 11.39,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "05",
+        "verdict": "AC",
+        "time_ms": 11.5,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-003",
+    "user_id": "hs001",
+    "full_name": "Nguyen Minh Anh",
+    "group": "11A1",
+    "problem_id": "FLOAT_AVG",
+    "language": "py",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 4,
+    "total_tests": 4,
+    "max_time_ms": 34.43,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:20:00",
+    "graded_at": "2026-12-14T13:03:24Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "",
+    "content_hash": "80bdb635f0a1988c",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 34.43,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 30.81,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 28.04,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 31.27,
+        "memory_kb": 0,
+        "score": 25.0,
+        "max_score": 25.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-006",
+    "user_id": "hs003",
+    "full_name": "Le Hoang Nam",
+    "group": "11A2",
+    "problem_id": "APLUSB",
+    "language": "py",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 5,
+    "total_tests": 5,
+    "max_time_ms": 41.62,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:18:00",
+    "graded_at": "2026-12-14T13:03:25Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "",
+    "content_hash": "64e6861d139ea31e",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 41.62,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 28.67,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 27.82,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 30.65,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "05",
+        "verdict": "AC",
+        "time_ms": 31.64,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-002",
+    "user_id": "hs001",
+    "full_name": "Nguyen Minh Anh",
+    "group": "11A1",
+    "problem_id": "ARRAY_SUM",
+    "language": "py",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 5,
+    "total_tests": 5,
+    "max_time_ms": 53.45,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:15:00",
+    "graded_at": "2026-12-14T13:03:24Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "",
+    "content_hash": "7a886ba2d58cb68e",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 53.45,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 33.62,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 33.9,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 30.42,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "05",
+        "verdict": "AC",
+        "time_ms": 33.14,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-004",
+    "user_id": "hs002",
+    "full_name": "Tran Gia Bao",
+    "group": "11A1",
+    "problem_id": "APLUSB",
+    "language": "cpp",
+    "verdict": "WA",
+    "score": 60.0,
+    "max_score": 100.0,
+    "passed_tests": 3,
+    "total_tests": 5,
+    "max_time_ms": 158.66,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:12:00",
+    "graded_at": "2026-12-14T13:03:24Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "",
+    "content_hash": "c29d44d3f8b61046",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 158.66,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 15.33,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 13.17,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "WA",
+        "time_ms": 11.88,
+        "memory_kb": 0,
+        "score": 0.0,
+        "max_score": 20.0,
+        "message": "Token count mismatch: expected 1, got 0"
+      },
+      {
+        "test_id": "05",
+        "verdict": "WA",
+        "time_ms": 10.73,
+        "memory_kb": 0,
+        "score": 0.0,
+        "max_score": 20.0,
+        "message": "Token count mismatch: expected 1, got 0"
+      }
+    ]
+  },
+  {
+    "submission_id": "SUB-001",
+    "user_id": "hs001",
+    "full_name": "Nguyen Minh Anh",
+    "group": "11A1",
+    "problem_id": "APLUSB",
+    "language": "cpp",
+    "verdict": "AC",
+    "score": 100.0,
+    "max_score": 100.0,
+    "passed_tests": 5,
+    "total_tests": 5,
+    "max_time_ms": 174.65,
+    "max_memory_kb": 0,
+    "submitted_at": "2026-12-14 08:10:00",
+    "graded_at": "2026-12-14T13:03:23Z",
+    "batch_name": "submissions_template.xlsx",
+    "compile_output": "",
+    "content_hash": "e196c6cc4197b2e0",
+    "testcases": [
+      {
+        "test_id": "01",
+        "verdict": "AC",
+        "time_ms": 174.65,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "02",
+        "verdict": "AC",
+        "time_ms": 15.1,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "03",
+        "verdict": "AC",
+        "time_ms": 12.98,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "04",
+        "verdict": "AC",
+        "time_ms": 12.67,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      },
+      {
+        "test_id": "05",
+        "verdict": "AC",
+        "time_ms": 10.11,
+        "memory_kb": 0,
+        "score": 20.0,
+        "max_score": 20.0,
+        "message": "OK"
+      }
+    ]
+  }
+]

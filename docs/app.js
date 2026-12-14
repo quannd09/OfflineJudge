@@ -1,0 +1,506 @@
+(() => {
+  "use strict";
+
+  const state = {
+    isLocalServer: false,
+    leaderboard: null,
+    submissions: [],
+    activeTab: "leaderboard",
+  };
+
+  const els = {
+    modeBadge: document.getElementById("modeBadge"),
+    downloadExcelBtn: document.getElementById("downloadExcelBtn"),
+    uploadPanel: document.getElementById("uploadPanel"),
+    uploadForm: document.getElementById("uploadForm"),
+    excelFileInput: document.getElementById("excelFileInput"),
+    uploadSubmitBtn: document.getElementById("uploadSubmitBtn"),
+    uploadStatus: document.getElementById("uploadStatus"),
+    errorBanner: document.getElementById("errorBanner"),
+    errorText: document.getElementById("errorText"),
+    kpiUsers: document.getElementById("kpiUsers"),
+    kpiSubmissions: document.getElementById("kpiSubmissions"),
+    kpiAcRate: document.getElementById("kpiAcRate"),
+    kpiProblems: document.getElementById("kpiProblems"),
+    generatedAtText: document.getElementById("generatedAtText"),
+    refreshBtn: document.getElementById("refreshBtn"),
+    tabLeaderboard: document.getElementById("tabLeaderboard"),
+    tabSubmissions: document.getElementById("tabSubmissions"),
+    viewLeaderboard: document.getElementById("viewLeaderboard"),
+    viewSubmissions: document.getElementById("viewSubmissions"),
+    searchUserInput: document.getElementById("searchUserInput"),
+    groupFilterSelect: document.getElementById("groupFilterSelect"),
+    sortLeaderboardSelect: document.getElementById("sortLeaderboardSelect"),
+    leaderboardLoading: document.getElementById("leaderboardLoading"),
+    leaderboardEmpty: document.getElementById("leaderboardEmpty"),
+    leaderboardTableWrap: document.getElementById("leaderboardTableWrap"),
+    leaderboardHead: document.getElementById("leaderboardHead"),
+    leaderboardBody: document.getElementById("leaderboardBody"),
+    subSearchInput: document.getElementById("subSearchInput"),
+    verdictFilterSelect: document.getElementById("verdictFilterSelect"),
+    problemFilterSelect: document.getElementById("problemFilterSelect"),
+    submissionsEmpty: document.getElementById("submissionsEmpty"),
+    submissionsTableWrap: document.getElementById("submissionsTableWrap"),
+    submissionsBody: document.getElementById("submissionsBody"),
+    detailModal: document.getElementById("detailModal"),
+    modalTitle: document.getElementById("modalTitle"),
+    modalSubtitle: document.getElementById("modalSubtitle"),
+    modalBody: document.getElementById("modalBody"),
+    modalCloseBtn: document.getElementById("modalCloseBtn"),
+  };
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function verdictChipClass(verdict, score) {
+    if (verdict === "AC") return "chip chip-ac";
+    if (Number(score) > 0) return "chip chip-partial";
+    return "chip chip-fail";
+  }
+
+  function formatDate(isoStr) {
+    if (!isoStr) return "-";
+    return isoStr.replace("T", " ").replace("Z", " UTC");
+  }
+
+  async function detectServerMode() {
+    try {
+      const resp = await fetch("/api/health", { cache: "no-store" });
+      if (resp.ok) {
+        const info = await resp.json();
+        if (info && info.status === "ok") {
+          state.isLocalServer = true;
+          els.modeBadge.textContent = "Local Server";
+          els.modeBadge.classList.add("live");
+          els.uploadPanel.classList.remove("hidden");
+          els.downloadExcelBtn.href = "/api/download/summary.xlsx";
+          return;
+        }
+      }
+    } catch (_) {
+      // Static mode (GitHub Pages or file server without API)
+    }
+    state.isLocalServer = false;
+    els.modeBadge.textContent = "GitHub Pages";
+    els.modeBadge.classList.remove("live");
+    els.uploadPanel.classList.add("hidden");
+    els.downloadExcelBtn.href = "./data/summary_by_user.xlsx";
+  }
+
+  async function fetchData() {
+    els.errorBanner.classList.add("hidden");
+    const lbUrl = state.isLocalServer ? "/api/leaderboard" : "./data/leaderboard.json";
+    const subUrl = state.isLocalServer ? "/api/submissions" : "./data/submissions.json";
+
+    try {
+      const [lbResp, subResp] = await Promise.all([
+        fetch(lbUrl, { cache: "no-store" }),
+        fetch(subUrl, { cache: "no-store" }),
+      ]);
+      if (!lbResp.ok) {
+        throw new Error(`HTTP ${lbResp.status} khi tai ${lbUrl}`);
+      }
+      state.leaderboard = await lbResp.json();
+      state.submissions = subResp.ok ? await subResp.json() : [];
+      populateFilterOptions();
+      renderAll();
+    } catch (err) {
+      els.leaderboardLoading.classList.add("hidden");
+      els.errorText.textContent = " " + (err && err.message ? err.message : "Khong doc duoc JSON ket qua.");
+      els.errorBanner.classList.remove("hidden");
+    }
+  }
+
+  function populateFilterOptions() {
+    const users = (state.leaderboard && state.leaderboard.users) || [];
+    const problems = (state.leaderboard && state.leaderboard.problems) || [];
+
+    const prevGroup = els.groupFilterSelect.value;
+    const groups = Array.from(new Set(users.map((u) => u.group).filter(Boolean))).sort();
+    clearNode(els.groupFilterSelect);
+    els.groupFilterSelect.appendChild(el("option", "", "Tat ca lop")).value = "ALL";
+    groups.forEach((g) => {
+      const opt = el("option", "", g);
+      opt.value = g;
+      els.groupFilterSelect.appendChild(opt);
+    });
+    if (groups.includes(prevGroup)) {
+      els.groupFilterSelect.value = prevGroup;
+    }
+
+    const prevProb = els.problemFilterSelect.value;
+    clearNode(els.problemFilterSelect);
+    els.problemFilterSelect.appendChild(el("option", "", "Tat ca bai tap")).value = "ALL";
+    problems.forEach((p) => {
+      const opt = el("option", "", `${p.problem_id} - ${p.title}`);
+      opt.value = p.problem_id;
+      els.problemFilterSelect.appendChild(opt);
+    });
+    if (problems.some((p) => p.problem_id === prevProb)) {
+      els.problemFilterSelect.value = prevProb;
+    }
+  }
+
+  function renderOverview() {
+    const ov = (state.leaderboard && state.leaderboard.overview) || {};
+    els.kpiUsers.textContent = ov.total_users !== undefined ? String(ov.total_users) : "0";
+    els.kpiSubmissions.textContent = ov.total_submissions !== undefined ? String(ov.total_submissions) : "0";
+    els.kpiAcRate.textContent = ov.overall_ac_rate !== undefined ? `${ov.overall_ac_rate}%` : "0%";
+    els.kpiProblems.textContent = ov.total_problems !== undefined ? String(ov.total_problems) : "0";
+    els.generatedAtText.textContent = ov.generated_at ? `Cap nhat: ${formatDate(ov.generated_at)}` : "Chua co du lieu";
+  }
+
+  function renderLeaderboard() {
+    els.leaderboardLoading.classList.add("hidden");
+    const lb = state.leaderboard || { problems: [], users: [] };
+    const problems = lb.problems || [];
+    const query = els.searchUserInput.value.trim().toLowerCase();
+    const groupFilter = els.groupFilterSelect.value;
+    const sortBy = els.sortLeaderboardSelect.value;
+
+    let users = (lb.users || []).slice();
+    if (query) {
+      users = users.filter(
+        (u) =>
+          (u.user_id || "").toLowerCase().includes(query) ||
+          (u.full_name || "").toLowerCase().includes(query)
+      );
+    }
+    if (groupFilter !== "ALL") {
+      users = users.filter((u) => (u.group || "") === groupFilter);
+    }
+
+    if (sortBy === "score_desc") {
+      users.sort((a, b) => b.total_score - a.total_score || a.rank - b.rank);
+    } else if (sortBy === "solved_desc") {
+      users.sort((a, b) => b.solved_count - a.solved_count || b.total_score - a.total_score);
+    } else if (sortBy === "name_asc") {
+      users.sort((a, b) => (a.full_name || a.user_id).localeCompare(b.full_name || b.user_id));
+    } else {
+      users.sort((a, b) => a.rank - b.rank);
+    }
+
+    if (users.length === 0) {
+      els.leaderboardTableWrap.classList.add("hidden");
+      els.leaderboardEmpty.classList.remove("hidden");
+      return;
+    }
+
+    els.leaderboardEmpty.classList.add("hidden");
+    els.leaderboardTableWrap.classList.remove("hidden");
+
+    clearNode(els.leaderboardHead);
+    const headRow = el("tr");
+    [
+      { label: "Hang", cls: "" },
+      { label: "Thi sinh", cls: "" },
+      { label: "Lop", cls: "" },
+      { label: "Tong diem", cls: "num" },
+      { label: "Bai AC", cls: "num" },
+      { label: "Ti le AC", cls: "num" },
+      { label: "Thoi gian (ms)", cls: "num" },
+    ].forEach((col) => {
+      headRow.appendChild(el("th", col.cls, col.label));
+    });
+    problems.forEach((p) => {
+      const th = el("th", "num", p.problem_id);
+      th.title = p.title;
+      headRow.appendChild(th);
+    });
+    els.leaderboardHead.appendChild(headRow);
+
+    clearNode(els.leaderboardBody);
+    users.forEach((u) => {
+      const tr = el("tr");
+      tr.addEventListener("click", () => openUserModal(u));
+
+      const tdRank = el("td");
+      tdRank.appendChild(el("span", u.rank === 1 ? "rank-pill top1" : "rank-pill", `#${u.rank}`));
+      tr.appendChild(tdRank);
+
+      const tdUser = el("td");
+      const box = el("div", "user-cell");
+      box.appendChild(el("span", "user-name", u.full_name || u.user_id));
+      box.appendChild(el("span", "user-id", u.user_id));
+      tdUser.appendChild(box);
+      tr.appendChild(tdUser);
+
+      tr.appendChild(el("td", "", u.group || "-"));
+      tr.appendChild(el("td", "num", `${u.total_score} / ${u.max_possible_score}`));
+      tr.appendChild(el("td", "num", `${u.solved_count} (${u.total_submissions} nop)`));
+      tr.appendChild(el("td", "num", `${u.ac_rate}%`));
+      tr.appendChild(el("td", "num", u.total_best_time_ms.toFixed(1)));
+
+      problems.forEach((p) => {
+        const td = el("td", "num");
+        const pinfo = (u.problems || {})[p.problem_id];
+        if (!pinfo) {
+          td.appendChild(el("span", "chip chip-empty", "-"));
+        } else {
+          const cls = verdictChipClass(pinfo.best_verdict, pinfo.best_score);
+          td.appendChild(el("span", cls, `${pinfo.best_score}`));
+        }
+        tr.appendChild(td);
+      });
+
+      els.leaderboardBody.appendChild(tr);
+    });
+  }
+
+  function renderSubmissions() {
+    const query = els.subSearchInput.value.trim().toLowerCase();
+    const verdictFilter = els.verdictFilterSelect.value;
+    const problemFilter = els.problemFilterSelect.value;
+
+    let rows = (state.submissions || []).slice();
+    if (query) {
+      rows = rows.filter(
+        (s) =>
+          (s.submission_id || "").toLowerCase().includes(query) ||
+          (s.user_id || "").toLowerCase().includes(query) ||
+          (s.full_name || "").toLowerCase().includes(query)
+      );
+    }
+    if (verdictFilter !== "ALL") {
+      rows = rows.filter((s) => s.verdict === verdictFilter);
+    }
+    if (problemFilter !== "ALL") {
+      rows = rows.filter((s) => s.problem_id === problemFilter);
+    }
+
+    if (rows.length === 0) {
+      els.submissionsTableWrap.classList.add("hidden");
+      els.submissionsEmpty.classList.remove("hidden");
+      return;
+    }
+
+    els.submissionsEmpty.classList.add("hidden");
+    els.submissionsTableWrap.classList.remove("hidden");
+    clearNode(els.submissionsBody);
+
+    rows.forEach((s) => {
+      const tr = el("tr");
+      tr.addEventListener("click", () => openSubmissionModal(s));
+
+      tr.appendChild(el("td", "user-id", s.submission_id));
+
+      const tdUser = el("td");
+      const box = el("div", "user-cell");
+      box.appendChild(el("span", "user-name", s.full_name || s.user_id));
+      box.appendChild(el("span", "user-id", `${s.user_id}${s.group ? " - " + s.group : ""}`));
+      tdUser.appendChild(box);
+      tr.appendChild(tdUser);
+
+      tr.appendChild(el("td", "", s.problem_id));
+      tr.appendChild(el("td", "user-id", s.language));
+
+      const tdVerdict = el("td");
+      tdVerdict.appendChild(el("span", verdictChipClass(s.verdict, s.score), s.verdict));
+      tr.appendChild(tdVerdict);
+
+      tr.appendChild(el("td", "num", `${s.score} / ${s.max_score}`));
+      tr.appendChild(el("td", "num", `${s.passed_tests}/${s.total_tests}`));
+      tr.appendChild(el("td", "num", `${Number(s.max_time_ms || 0).toFixed(1)} ms`));
+      tr.appendChild(el("td", "muted-text", s.batch_name || "-"));
+
+      els.submissionsBody.appendChild(tr);
+    });
+  }
+
+  function openUserModal(user) {
+    els.modalTitle.textContent = `${user.full_name || user.user_id} (${user.user_id})`;
+    els.modalSubtitle.textContent = `Hang #${user.rank} | Lop: ${user.group || "-"} | Tong diem: ${user.total_score}/${user.max_possible_score}`;
+    clearNode(els.modalBody);
+
+    const userSubs = (state.submissions || []).filter((s) => s.user_id === user.user_id);
+    if (userSubs.length === 0) {
+      els.modalBody.appendChild(el("p", "muted-text", "Khong tim thay chi tiet bai nop."));
+    } else {
+      const table = el("table", "data-table");
+      const thead = el("thead");
+      const hr = el("tr");
+      ["Ma nop", "Bai tap", "Ngon ngu", "Ket qua", "Diem", "Test", "Thoi gian"].forEach((h) =>
+        hr.appendChild(el("th", "", h))
+      );
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      const tbody = el("tbody");
+      userSubs.forEach((s) => {
+        const r = el("tr");
+        r.addEventListener("click", () => openSubmissionModal(s));
+        r.appendChild(el("td", "user-id", s.submission_id));
+        r.appendChild(el("td", "", s.problem_id));
+        r.appendChild(el("td", "user-id", s.language));
+        const tdV = el("td");
+        tdV.appendChild(el("span", verdictChipClass(s.verdict, s.score), s.verdict));
+        r.appendChild(tdV);
+        r.appendChild(el("td", "num", `${s.score}/${s.max_score}`));
+        r.appendChild(el("td", "num", `${s.passed_tests}/${s.total_tests}`));
+        r.appendChild(el("td", "num", `${Number(s.max_time_ms || 0).toFixed(1)} ms`));
+        tbody.appendChild(r);
+      });
+      table.appendChild(tbody);
+      els.modalBody.appendChild(table);
+    }
+
+    els.detailModal.classList.remove("hidden");
+  }
+
+  function openSubmissionModal(sub) {
+    els.modalTitle.textContent = `${sub.submission_id} - ${sub.problem_id}`;
+    els.modalSubtitle.textContent = `${sub.full_name || sub.user_id} (${sub.user_id}) | ${sub.language} | ${sub.verdict} | ${sub.score}/${sub.max_score} diem`;
+    clearNode(els.modalBody);
+
+    if (sub.compile_output) {
+      els.modalBody.appendChild(el("strong", "", "Thong bao bien dich / he thong:"));
+      els.modalBody.appendChild(el("pre", "code-block", sub.compile_output));
+    }
+
+    const tcs = sub.testcases || [];
+    if (tcs.length > 0) {
+      const table = el("table", "data-table");
+      const thead = el("thead");
+      const hr = el("tr");
+      ["Test", "Ket qua", "Diem", "Thoi gian", "Chi tiet"].forEach((h) =>
+        hr.appendChild(el("th", "", h))
+      );
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      const tbody = el("tbody");
+      tcs.forEach((tc) => {
+        const r = el("tr");
+        r.appendChild(el("td", "user-id", tc.test_id));
+        const tdV = el("td");
+        tdV.appendChild(el("span", verdictChipClass(tc.verdict, tc.score), tc.verdict));
+        r.appendChild(tdV);
+        r.appendChild(el("td", "num", `${tc.score}/${tc.max_score}`));
+        r.appendChild(el("td", "num", `${Number(tc.time_ms || 0).toFixed(1)} ms`));
+        r.appendChild(el("td", "muted-text", tc.message || "-"));
+        tbody.appendChild(r);
+      });
+      table.appendChild(tbody);
+      els.modalBody.appendChild(table);
+    }
+
+    els.detailModal.classList.remove("hidden");
+  }
+
+  function closeModal() {
+    els.detailModal.classList.add("hidden");
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    const isLb = tabName === "leaderboard";
+    els.tabLeaderboard.classList.toggle("active", isLb);
+    els.tabLeaderboard.setAttribute("aria-selected", String(isLb));
+    els.tabSubmissions.classList.toggle("active", !isLb);
+    els.tabSubmissions.setAttribute("aria-selected", String(!isLb));
+    els.viewLeaderboard.classList.toggle("hidden", !isLb);
+    els.viewSubmissions.classList.toggle("hidden", isLb);
+  }
+
+  function renderAll() {
+    renderOverview();
+    renderLeaderboard();
+    renderSubmissions();
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const bytes = new Uint8Array(reader.result);
+        let binary = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        resolve(btoa(binary));
+      };
+      reader.onerror = () => reject(reader.error || new Error("Khong doc duoc file."));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  async function handleUploadSubmit(event) {
+    event.preventDefault();
+    const file = els.excelFileInput.files && els.excelFileInput.files[0];
+    if (!file) return;
+
+    els.uploadSubmitBtn.disabled = true;
+    els.uploadStatus.classList.remove("hidden", "error");
+    els.uploadStatus.textContent = "Dang tai len va cham bai...";
+
+    try {
+      const b64 = await fileToBase64(file);
+      const resp = await fetch("/api/submit-excel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          content_base64: b64,
+        }),
+      });
+      const result = await resp.json();
+      if (!resp.ok) {
+        throw new Error(result.error || `HTTP ${resp.status}`);
+      }
+      els.uploadStatus.textContent =
+        `Da cham xong dot '${result.batch_file}': ${result.newly_graded} bai moi, tong ${result.total_submissions} bai nop.`;
+      els.excelFileInput.value = "";
+      await fetchData();
+    } catch (err) {
+      els.uploadStatus.classList.add("error");
+      els.uploadStatus.textContent = `Loi cham bai: ${err.message}`;
+    } finally {
+      els.uploadSubmitBtn.disabled = false;
+    }
+  }
+
+  function bindEvents() {
+    els.tabLeaderboard.addEventListener("click", () => switchTab("leaderboard"));
+    els.tabSubmissions.addEventListener("click", () => switchTab("submissions"));
+    els.refreshBtn.addEventListener("click", fetchData);
+
+    els.searchUserInput.addEventListener("input", renderLeaderboard);
+    els.groupFilterSelect.addEventListener("change", renderLeaderboard);
+    els.sortLeaderboardSelect.addEventListener("change", renderLeaderboard);
+
+    els.subSearchInput.addEventListener("input", renderSubmissions);
+    els.verdictFilterSelect.addEventListener("change", renderSubmissions);
+    els.problemFilterSelect.addEventListener("change", renderSubmissions);
+
+    els.uploadForm.addEventListener("submit", handleUploadSubmit);
+
+    els.modalCloseBtn.addEventListener("click", closeModal);
+    els.detailModal.addEventListener("click", (e) => {
+      if (e.target === els.detailModal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !els.detailModal.classList.contains("hidden")) {
+        closeModal();
+      }
+    });
+  }
+
+  async function init() {
+    bindEvents();
+    await detectServerMode();
+    await fetchData();
+  }
+
+  init();
+})();

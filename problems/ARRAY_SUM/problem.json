@@ -1,0 +1,9 @@
+{
+  "problem_id": "ARRAY_SUM",
+  "title": "Tong va gia tri lon nhat mang",
+  "time_limit_ms": 1000,
+  "memory_limit_mb": 256,
+  "max_score": 100,
+  "scoring_mode": "ioi",
+  "checker": "token"
+}

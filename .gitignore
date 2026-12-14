@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.exe
+a.out
+main.out
+!problems/**/tests/*.out
+.DS_Store
+tmp/
+.pytest_cache/

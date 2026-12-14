@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OfflineJudge - Bang Xep Hang &amp; Tong Hop Diem</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">OJ</div>
+        <div>
+          <h1 class="brand-title">OfflineJudge</h1>
+          <p class="brand-sub">Cham bai qua Excel va tong hop ket qua theo nguoi dung</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="modeBadge" class="mode-badge">GitHub Pages</span>
+        <a id="downloadExcelBtn" class="btn btn-primary" href="./data/summary_by_user.xlsx" download="summary_by_user.xlsx">
+          Tai bao cao Excel
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="uploadPanel" class="card upload-panel hidden" aria-label="Nop file Excel truc tiep">
+      <div class="upload-row">
+        <div>
+          <h2 class="section-heading">Nop file Excel cham truc tiep</h2>
+          <p class="muted-text">Chon file .xlsx theo mau de may chu cham ngay va cap nhat bang diem.</p>
+        </div>
+        <form id="uploadForm" class="upload-form">
+          <div class="file-field">
+            <label for="excelFileInput" class="sr-only">Chon file Excel</label>
+            <input id="excelFileInput" type="file" accept=".xlsx" class="file-input" required />
+          </div>
+          <button id="uploadSubmitBtn" type="submit" class="btn btn-primary">Cham bai ngay</button>
+        </form>
+      </div>
+      <p id="uploadStatus" class="status-line hidden" role="status"></p>
+    </section>
+
+    <section id="errorBanner" class="card error-banner hidden" role="alert">
+      <strong>Khong the tai du lieu ket qua.</strong>
+      <span id="errorText"></span>
+    </section>
+
+    <section class="kpi-grid" aria-label="Thong ke tong quan">
+      <article class="card kpi-card">
+        <span class="kpi-label">Thi sinh</span>
+        <strong id="kpiUsers" class="kpi-value tabular">-</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Tong bai nop</span>
+        <strong id="kpiSubmissions" class="kpi-value tabular">-</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Ti le AC</span>
+        <strong id="kpiAcRate" class="kpi-value tabular">-</strong>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">So bai tap</span>
+        <strong id="kpiProblems" class="kpi-value tabular">-</strong>
+      </article>
+    </section>
+
+    <section class="toolbar">
+      <div class="tabs" role="tablist">
+        <button id="tabLeaderboard" class="tab-btn active" type="button" role="tab" aria-selected="true">
+          Bang xep hang theo nguoi dung
+        </button>
+        <button id="tabSubmissions" class="tab-btn" type="button" role="tab" aria-selected="false">
+          Lich su bai nop
+        </button>
+      </div>
+      <div class="meta-right">
+        <span id="generatedAtText" class="muted-text tabular">Chua co du lieu</span>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">Lam moi</button>
+      </div>
+    </section>
+
+    <section id="viewLeaderboard" class="card table-section">
+      <div class="filters-bar">
+        <div class="field-group">
+          <label for="searchUserInput" class="field-label">Tim thi sinh</label>
+          <input id="searchUserInput" type="search" class="text-input" placeholder="Nhap User ID hoac Ho ten..." />
+        </div>
+        <div class="field-group">
+          <label for="groupFilterSelect" class="field-label">Lop / Nhom</label>
+          <select id="groupFilterSelect" class="select-input">
+            <option value="ALL">Tat ca lop</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="sortLeaderboardSelect" class="field-label">Sap xep</label>
+          <select id="sortLeaderboardSelect" class="select-input">
+            <option value="rank">Thu hang</option>
+            <option value="score_desc">Diem giam dan</option>
+            <option value="solved_desc">So bai AC giam dan</option>
+            <option value="name_asc">Ten A-Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="leaderboardLoading" class="skeleton-wrap">
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
+
+      <div id="leaderboardEmpty" class="empty-state hidden">
+        <p class="empty-title">Chua co ket qua cham bai</p>
+        <p class="muted-text">Hay chay lenh cham bai Excel hoac nop file .xlsx vao thu muc inbox/.</p>
+      </div>
+
+      <div id="leaderboardTableWrap" class="table-wrap hidden">
+        <table class="data-table">
+          <thead id="leaderboardHead"></thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="viewSubmissions" class="card table-section hidden">
+      <div class="filters-bar">
+        <div class="field-group">
+          <label for="subSearchInput" class="field-label">Tim kiem</label>
+          <input id="subSearchInput" type="search" class="text-input" placeholder="Ma nop, User ID, ten..." />
+        </div>
+        <div class="field-group">
+          <label for="verdictFilterSelect" class="field-label">Ket qua</label>
+          <select id="verdictFilterSelect" class="select-input">
+            <option value="ALL">Tat ca ket qua</option>
+            <option value="AC">AC</option>
+            <option value="WA">WA</option>
+            <option value="TLE">TLE</option>
+            <option value="MLE">MLE</option>
+            <option value="RTE">RTE</option>
+            <option value="CE">CE</option>
+            <option value="SE">SE</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="problemFilterSelect" class="field-label">Bai tap</label>
+          <select id="problemFilterSelect" class="select-input">
+            <option value="ALL">Tat ca bai tap</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="submissionsEmpty" class="empty-state hidden">
+        <p class="empty-title">Khong co bai nop phu hop</p>
+        <p class="muted-text">Thu thay doi bo loc ket qua hoac bai tap.</p>
+      </div>
+
+      <div id="submissionsTableWrap" class="table-wrap hidden">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Ma nop</th>
+              <th>Thi sinh</th>
+              <th>Bai tap</th>
+              <th>Ngon ngu</th>
+              <th>Ket qua</th>
+              <th class="num">Diem</th>
+              <th class="num">Test</th>
+              <th class="num">Thoi gian</th>
+              <th>Dot nop</th>
+            </tr>
+          </thead>
+          <tbody id="submissionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" class="modal-title">Chi tiet</h2>
+          <p id="modalSubtitle" class="muted-text"></p>
+        </div>
+        <button id="modalCloseBtn" class="btn btn-secondary" type="button">Dong</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

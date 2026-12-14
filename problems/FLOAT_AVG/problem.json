@@ -1,0 +1,10 @@
+{
+  "problem_id": "FLOAT_AVG",
+  "title": "Trung binh cong so thuc",
+  "time_limit_ms": 1000,
+  "memory_limit_mb": 256,
+  "max_score": 100,
+  "scoring_mode": "ioi",
+  "checker": "float",
+  "float_epsilon": 0.0001
+}
